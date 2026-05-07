@@ -1,0 +1,2578 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Foggyt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+button { font: inherit; cursor: pointer; border: none; background: none; }
+input, select, textarea { font: inherit; }
+a { text-decoration: none; color: inherit; }
+:root {
+  --bg:         #0b0f0e;
+  --surface:    #111714;
+  --surface2:   #161d1a;
+  --surface3:   #1c2520;
+  --border:     rgba(255,255,255,0.06);
+  --border2:    rgba(255,255,255,0.10);
+  --accent:     #4ade93;
+  --accent2:    #3bc47c;
+  --accent-dim: rgba(74,222,147,0.08);
+  --accent-dim2:rgba(74,222,147,0.15);
+  --red:        #f87171;
+  --red-dim:    rgba(248,113,113,0.10);
+  --amber:      #fbbf24;
+  --amber-dim:  rgba(251,191,36,0.10);
+  --blue:       #60a5fa;
+  --text:       #e2ede8;
+  --text2:      #7a9988;
+  --text3:      #3d5549;
+  --radius-sm:  6px;
+  --radius:     10px;
+  --radius-lg:  16px;
+  --sidebar-w:  220px;
+  --font:       'DM Sans', sans-serif;
+  --mono:       'DM Mono', monospace;
+}
+html, body { height: 100%; }
+body { font-family: var(--font); background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; display: flex; overflow: hidden; }
+body::before { content: ''; position: fixed; top: -200px; left: 50%; transform: translateX(-50%); width: 900px; height: 500px; background: radial-gradient(ellipse at center, rgba(74,222,147,0.04) 0%, transparent 70%); pointer-events: none; z-index: 0; }
+
+/* ─── Sidebar ─────────────────────────────────────────────────────────────── */
+.sidebar { width: var(--sidebar-w); flex-shrink: 0; display: flex; flex-direction: column; padding: 24px 12px; border-right: 1px solid var(--border); height: 100vh; position: sticky; top: 0; z-index: 10; gap: 2px; overflow-y: auto; }
+.sidebar-logo { display: flex; align-items: center; gap: 10px; padding: 6px 10px; margin-bottom: 28px; }
+.sidebar-logo-text { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: var(--text); }
+.nav-label { font-size: 10px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text3); padding: 0 10px; margin-top: 16px; margin-bottom: 4px; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--radius-sm); color: var(--text2); font-size: 13.5px; font-weight: 400; transition: all 0.15s; cursor: pointer; user-select: none; }
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: var(--accent-dim); color: var(--accent); font-weight: 500; }
+.nav-icon { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.7; }
+.nav-item.active .nav-icon { opacity: 1; }
+.sidebar-spacer { flex: 1; }
+.sys-status { padding: 12px; border-radius: var(--radius); background: var(--surface2); border: 1px solid var(--border); }
+.sys-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text2); padding: 3px 0; }
+.sys-val { font-family: var(--mono); font-size: 11px; color: var(--text3); }
+.status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text3); flex-shrink: 0; }
+.status-dot.ok  { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+.status-dot.err { background: var(--red); }
+
+/* ─── Main ────────────────────────────────────────────────────────────────── */
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; height: 100vh; overflow: hidden; position: relative; z-index: 1; }
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 0 28px; height: 56px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.breadcrumb-sep { color: var(--text3); }
+.breadcrumb-cur { font-weight: 500; color: var(--text); }
+.breadcrumb-par { color: var(--text3); }
+.breadcrumb-par:hover { color: var(--text2); cursor: pointer; }
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+.ip-pill { display: flex; align-items: center; gap: 8px; padding: 5px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 100px; font-family: var(--mono); font-size: 12px; color: var(--text2); cursor: pointer; transition: all 0.15s; }
+.ip-pill:hover { border-color: var(--border2); color: var(--text); }
+.ip-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.content { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 28px; }
+.content > * + * { margin-top: 20px; }
+.content::-webkit-scrollbar { width: 5px; }
+.content::-webkit-scrollbar-track { background: transparent; margin: 8px 0; }
+.content::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 100px; }
+.content::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+.page { display: none; }
+.page.active { display: block; }
+.section-header + * { margin-top: 20px; }
+.section-header { display: flex; align-items: center; justify-content: space-between; }
+.section-title { font-size: 15px; font-weight: 600; color: var(--text); }
+.section-sub { font-size: 12.5px; color: var(--text3); margin-top: 2px; }
+
+/* ─── Buttons ─────────────────────────────────────────────────────────────── */
+.btn { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; transition: all 0.15s; white-space: nowrap; cursor: pointer; border: 1px solid transparent; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-primary { background: var(--accent); color: #051209; border-color: var(--accent); }
+.btn-primary:hover:not(:disabled) { background: #6beba8; box-shadow: 0 0 20px rgba(74,222,147,0.2); }
+.btn-secondary { background: var(--surface3); color: var(--text2); border-color: var(--border2); }
+.btn-secondary:hover:not(:disabled) { color: var(--text); border-color: rgba(255,255,255,0.14); }
+.btn-ghost { background: transparent; color: var(--text2); border-color: var(--border); }
+.btn-ghost:hover:not(:disabled) { background: var(--surface2); color: var(--text); }
+.btn-danger { background: var(--red-dim); color: var(--red); border-color: rgba(248,113,113,0.15); }
+.btn-danger:hover:not(:disabled) { background: rgba(248,113,113,0.18); }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+.btn-lg { padding: 9px 20px; font-size: 14px; font-weight: 600; }
+
+/* ─── Server Cards ────────────────────────────────────────────────────────── */
+.servers-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.server-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; transition: border-color 0.2s, box-shadow 0.2s; }
+.server-card:hover { border-color: var(--border2); box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+.card-stripe { height: 2px; background: var(--surface3); }
+.card-stripe.running { background: var(--accent); }
+.card-stripe.starting { background: var(--amber); animation: stripe-pulse 1.5s ease-in-out infinite; }
+.card-stripe.error   { background: var(--red); }
+.card-stripe.stopping { background: var(--amber); }
+@keyframes pulse-bar { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+@keyframes stripe-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+.card-body { padding: 18px 20px; }
+.card-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
+.card-name { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+.card-sub { font-size: 12px; color: var(--text3); font-family: var(--mono); }
+.status-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 100px; font-size: 11px; font-weight: 500; letter-spacing: 0.02em; flex-shrink: 0; }
+.status-chip.running  { background: var(--accent-dim2); color: var(--accent); }
+.status-chip.stopped  { background: var(--surface3); color: var(--text3); }
+.status-chip.starting { background: var(--amber-dim); color: var(--amber); }
+.status-chip.error    { background: var(--red-dim); color: var(--red); }
+.status-chip.stopping { background: var(--amber-dim); color: var(--amber); }
+.status-chip.not_found{ background: var(--surface3); color: var(--text3); }
+.status-chip-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.running .status-chip-dot { animation: dot-blink 2s ease-in-out infinite; }
+@keyframes dot-blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+.card-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--border); border-radius: var(--radius-sm); overflow: hidden; margin-bottom: 14px; }
+.stat-cell { background: var(--surface2); padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; }
+.stat-label { font-size: 10px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text3); }
+.stat-val { font-size: 13px; font-weight: 500; color: var(--text2); font-family: var(--mono); }
+.card-ip-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: var(--surface2); border-radius: var(--radius-sm); margin-bottom: 14px; cursor: pointer; transition: background 0.15s; }
+.card-ip-row:hover { background: var(--surface3); }
+.card-ip-label { font-size: 11px; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text3); }
+.card-ip-val { font-family: var(--mono); font-size: 13px; color: var(--accent); }
+.copy-hint { font-size: 10px; color: var(--text3); transition: color 0.15s; }
+.card-ip-row:hover .copy-hint { color: var(--text2); }
+.card-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* ─── Empty state ─────────────────────────────────────────────────────────── */
+.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 80px 20px; text-align: center; border: 1px dashed var(--border2); border-radius: var(--radius-lg); color: var(--text3); }
+.empty-title { font-size: 14px; font-weight: 500; color: var(--text2); margin-bottom: 6px; }
+.empty-sub { font-size: 13px; color: var(--text3); margin-bottom: 20px; }
+
+/* ─── Form ────────────────────────────────────────────────────────────────── */
+.form-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.form-section { padding: 22px 24px; border-bottom: 1px solid var(--border); }
+.form-section:last-child { border-bottom: none; }
+.form-section-title { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text3); margin-bottom: 16px; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group.full { grid-column: 1 / -1; }
+.form-label { font-size: 12px; font-weight: 500; color: var(--text2); }
+.form-input { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); padding: 8px 11px; outline: none; transition: border-color 0.15s, box-shadow 0.15s; font-size: 13.5px; }
+.form-input:focus { border-color: rgba(74,222,147,0.35); box-shadow: 0 0 0 3px rgba(74,222,147,0.06); }
+.form-input::placeholder { color: var(--text3); }
+select.form-input { cursor: pointer; }
+select.form-input option { background: var(--surface2); }
+
+/* ─── Core picker ─────────────────────────────────────────────────────────── */
+.core-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.core-input { display: none; }
+.core-tile { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 8px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; transition: all 0.15s; text-align: center; }
+.core-tile:hover { border-color: var(--border2); background: var(--surface3); }
+.core-input:checked + .core-tile { border-color: var(--accent); background: var(--accent-dim); }
+.core-mark { width: 28px; height: 28px; border-radius: 6px; background: var(--surface3); display: flex; align-items: center; justify-content: center; transition: background 0.15s; }
+.core-input:checked + .core-tile .core-mark { background: rgba(74,222,147,0.15); }
+.core-mark svg { width: 14px; height: 14px; }
+.core-name { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; color: var(--text2); }
+.core-input:checked + .core-tile .core-name { color: var(--accent); }
+
+/* ─── Difficulty picker ───────────────────────────────────────────────────── */
+.diff-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.diff-input { display: none; }
+.diff-tile { display: flex; align-items: center; justify-content: center; padding: 10px 6px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; transition: all 0.15s; text-align: center; font-size: 12px; font-weight: 500; color: var(--text2); user-select: none; }
+.diff-tile:hover { border-color: var(--border2); color: var(--text); }
+.diff-input:checked + .diff-tile { border-color: var(--accent); background: var(--accent-dim); color: var(--accent); }
+
+/* ─── Toggle ──────────────────────────────────────────────────────────────── */
+.toggles-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.toggle-item { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); flex: 1; min-width: 180px; }
+.toggle-label { font-size: 13px; color: var(--text2); font-weight: 400; }
+.toggle-switch { width: 36px; height: 20px; background: var(--surface3); border-radius: 100px; border: 1px solid var(--border2); position: relative; cursor: pointer; transition: background 0.2s, border-color 0.2s; flex-shrink: 0; }
+.toggle-switch::after { content: ''; position: absolute; width: 14px; height: 14px; background: var(--text3); border-radius: 50%; top: 2px; left: 2px; transition: all 0.2s; }
+.toggle-switch.on { background: var(--accent); border-color: var(--accent2); }
+.toggle-switch.on::after { left: 18px; background: #051209; }
+
+/* ─── RAM slider ──────────────────────────────────────────────────────────── */
+.ram-display { font-size: 28px; font-weight: 300; color: var(--accent); font-variant-numeric: tabular-nums; margin-bottom: 10px; font-family: var(--mono); letter-spacing: -0.02em; }
+.ram-unit { font-size: 16px; color: var(--text3); margin-left: 2px; }
+.ram-slider-wrap { position: relative; height: 28px; display: flex; align-items: center; cursor: pointer; }
+.ram-track { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); height: 4px; background: var(--surface3); border-radius: 100px; pointer-events: none; }
+.ram-track-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 100px; width: 0%; }
+.ram-thumb { position: absolute; top: 50%; transform: translate(-50%, -50%); width: 18px; height: 18px; background: var(--bg); border: 2px solid var(--accent); border-radius: 50%; box-shadow: 0 0 0 4px rgba(74,222,147,0.12); transition: box-shadow 0.15s; pointer-events: none; z-index: 1; }
+.ram-slider-wrap:hover .ram-thumb { box-shadow: 0 0 0 7px rgba(74,222,147,0.18); }
+input[type="range"] { -webkit-appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 2; }
+
+/* ─── Progress ────────────────────────────────────────────────────────────── */
+.progress-container { display: none; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 4px; }
+.progress-msg { font-size: 13px; color: var(--text2); margin-bottom: 10px; }
+.progress-track { height: 3px; background: var(--surface3); border-radius: 100px; overflow: hidden; }
+.progress-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 100px; transition: width 0.4s ease; }
+
+/* ─── Modal ───────────────────────────────────────────────────────────────── */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); z-index: 1000; align-items: center; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius-lg); width: min(680px, 94vw); max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 24px 80px rgba(0,0,0,0.6); animation: modal-in 0.2s ease; }
+@keyframes modal-in { from { opacity: 0; transform: scale(0.97) translateY(-8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+.modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.modal-title { font-size: 14px; font-weight: 600; }
+.modal-close { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-sm); color: var(--text3); transition: all 0.15s; cursor: pointer; background: transparent; border: 1px solid transparent; }
+.modal-close:hover { background: var(--surface3); color: var(--text); border-color: var(--border); }
+.modal-body { padding: 20px; overflow-y: auto; flex: 1; }
+.modal-body::-webkit-scrollbar { width: 3px; }
+.modal-body::-webkit-scrollbar-thumb { background: var(--surface3); }
+
+/* ─── Console ─────────────────────────────────────────────────────────────── */
+.console { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; font-family: var(--mono); font-size: 11.5px; line-height: 1.7; color: var(--text2); height: 340px; overflow-y: auto; white-space: pre-wrap; word-break: break-all; }
+.console::-webkit-scrollbar { width: 3px; }
+.console::-webkit-scrollbar-thumb { background: var(--surface3); }
+.log-warn  { color: var(--amber); }
+.log-error { color: var(--red); }
+.log-ok    { color: var(--accent); }
+.cmd-row { display: flex; gap: 8px; margin-top: 10px; }
+.cmd-row .form-input { flex: 1; }
+
+/* ─── Backups ─────────────────────────────────────────────────────────────── */
+.backup-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 6px; transition: border-color 0.15s; }
+.backup-item:hover { border-color: var(--border2); }
+.backup-date { font-size: 13px; font-weight: 500; color: var(--text); }
+.backup-size { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-top: 2px; }
+
+/* ─── Toast ───────────────────────────────────────────────────────────────── */
+.toasts { position: fixed; bottom: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toast { background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius); padding: 11px 16px; font-size: 13px; color: var(--text); max-width: 360px; display: flex; align-items: center; gap: 10px; box-shadow: 0 4px 24px rgba(0,0,0,0.5); animation: toast-in 0.25s ease; pointer-events: all; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.toast.ok  { border-left: 2px solid var(--accent); }
+.toast.err { border-left: 2px solid var(--red); }
+.toast.inf { border-left: 2px solid var(--blue); }
+.toast-indicator { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.toast.ok  .toast-indicator { background: var(--accent); }
+.toast.err .toast-indicator { background: var(--red); }
+.toast.inf .toast-indicator { background: var(--blue); }
+
+/* ─── Spinners ────────────────────────────────────────────────────────────── */
+.spinner { display: inline-block; width: 13px; height: 13px; border: 1.5px solid rgba(5,18,9,0.3); border-top-color: #051209; border-radius: 50%; animation: spin 0.6s linear infinite; }
+.spinner-muted { display: inline-block; width: 13px; height: 13px; border: 1.5px solid var(--surface3); border-top-color: var(--text3); border-radius: 50%; animation: spin 0.6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ─── Players ─────────────────────────────────────────────────────────────── */
+.players-grid { display: flex; flex-direction: column; gap: 10px; }
+.player-card { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; transition: border-color 0.15s; }
+.player-card:hover { border-color: var(--border2); }
+
+.player-refresh-btn {
+  width: 28px; height: 28px;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text3);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s;
+  flex-shrink: 0;
+  padding: 0;
+}
+.player-refresh-btn:hover { background: var(--surface3); border-color: var(--border2); color: var(--text2); }
+.player-refresh-btn.spinning svg { animation: spin 0.7s linear infinite; }
+.player-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+/* [1] FIX: аватар игрока */
+.player-avatar { width: 40px; height: 40px; border-radius: var(--radius-sm); background: var(--surface3); overflow: hidden; flex-shrink: 0; image-rendering: pixelated; }
+.player-avatar img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; display: block; }
+.player-name { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+.player-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text3); }
+.online-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; color: var(--accent); }
+.online-badge-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); animation: dot-blink 2s ease-in-out infinite; }
+.player-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.stat-bar-row { display: flex; flex-direction: column; gap: 5px; }
+.stat-bar-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--text3); font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; }
+.stat-bar-val { color: var(--text2); }
+.stat-bar-track { height: 4px; background: var(--surface3); border-radius: 100px; overflow: hidden; }
+.stat-bar-fill { height: 100%; border-radius: 100px; transition: width 0.4s ease; }
+.fill-health { background: #f87171; }
+.fill-food   { background: #fbbf24; }
+.fill-xp     { background: var(--accent); }
+.player-inv-title { font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text3); margin-bottom: 8px; }
+.inv-grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; }
+.inv-slot { aspect-ratio: 1; background: var(--surface3); border: 1px solid var(--border); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 9px; color: var(--text3); position: relative; overflow: visible; cursor: default; }
+.inv-slot.has-item { border-color: var(--border2); background: var(--surface); }
+.inv-slot img { width: 80%; height: 80%; object-fit: contain; image-rendering: pixelated; }
+.inv-slot-count { position: absolute; bottom: 1px; right: 2px; font-size: 8px; font-weight: 600; color: var(--text); text-shadow: 0 0 3px #000; line-height: 1; }
+.inv-slot-tip { display: none; position: absolute; bottom: 110%; left: 50%; transform: translateX(-50%); background: var(--surface); border: 1px solid var(--border2); border-radius: 4px; padding: 3px 7px; font-size: 10px; color: var(--text); white-space: nowrap; z-index: 10; pointer-events: none; }
+.inv-slot:hover .inv-slot-tip { display: block; }
+.delete-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); transition: border-color .15s; }
+.delete-row:hover { border-color: var(--border2); }
+
+/* ─── Media buttons ───────────────────────────────────────────────────────── */
+.btn-play { width: 36px; height: 36px; border-radius: 50%; background: var(--accent); border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.15s, box-shadow 0.15s, transform 0.1s; flex-shrink: 0; padding: 0; }
+.btn-play:hover { background: #6beba8; box-shadow: 0 0 18px rgba(74,222,147,0.35); transform: scale(1.08); }
+.btn-play:active { transform: scale(0.95); }
+.btn-stop { width: 36px; height: 36px; border-radius: 50%; background: var(--surface3); border: 1px solid var(--border2); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.15s, border-color 0.15s, transform 0.1s; flex-shrink: 0; padding: 0; }
+.btn-stop:hover { background: var(--red-dim); border-color: rgba(248,113,113,0.4); transform: scale(1.08); }
+.btn-stop:active { transform: scale(0.95); }
+.btn-stop svg { color: var(--red); }
+.btn-starting { width: 36px; height: 36px; border-radius: 50%; background: var(--surface3); border: 1px solid var(--border); display: inline-flex; align-items: center; justify-content: center; cursor: not-allowed; flex-shrink: 0; padding: 0; }
+.divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+/* ─── Warning banner ──────────────────────────────────────────────────────── */
+.warn-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--amber-dim);
+  border: 1px solid rgba(251,191,36,0.25);
+  border-left: 3px solid var(--amber);
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  color: var(--text2);
+  line-height: 1.6;
+}
+.warn-banner-icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--amber);
+}
+.warn-banner-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--amber);
+  margin-bottom: 4px;
+}
+.err-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--red-dim);
+  border: 1px solid rgba(248,113,113,0.25);
+  border-left: 3px solid var(--red);
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  color: var(--text2);
+  line-height: 1.6;
+}
+.err-banner-icon { flex-shrink: 0; margin-top: 1px; color: var(--red); }
+
+/* ─── Language switcher ───────────────────────────────────────────────────── */
+.lang-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text2);
+  transition: all 0.15s;
+  user-select: none;
+}
+.lang-btn:hover { border-color: var(--border2); color: var(--text); background: var(--surface3); }
+.lang-btn.active { border-color: var(--accent); background: var(--accent-dim); color: var(--accent); }
+
+/* ─── Custom confirm modal ────────────────────────────────────────────────── */
+.confirm-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.65);
+  backdrop-filter: blur(4px);
+  z-index: 2000;
+  align-items: center;
+  justify-content: center;
+}
+.confirm-overlay.open { display: flex; }
+.confirm-box {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-lg);
+  width: min(400px, 90vw);
+  padding: 24px;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.7);
+  animation: modal-in 0.18s ease;
+}
+.confirm-icon {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 14px;
+  flex-shrink: 0;
+}
+.confirm-icon.warn { background: var(--amber-dim); color: var(--amber); }
+.confirm-icon.danger { background: var(--red-dim); color: var(--red); }
+.confirm-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.confirm-body {
+  font-size: 13px;
+  color: var(--text2);
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+</style>
+</head>
+<body>
+
+<!-- ─── SIDEBAR ─────────────────────────────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <span class="sidebar-logo-text">Foggyt</span>
+  </div>
+  <span class="nav-label" data-i18n="nav_label">Навигация</span>
+  <div class="nav-item active" onclick="showPage('servers')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="1.5" width="5" height="5" rx="1"/><rect x="9.5" y="1.5" width="5" height="5" rx="1"/><rect x="1.5" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/></svg>
+    <span data-i18n="nav_servers">Сервера</span>
+  </div>
+  <div class="nav-item" onclick="showPage('create')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6.5"/><line x1="8" y1="5" x2="8" y2="11"/><line x1="5" y1="8" x2="11" y2="8"/></svg>
+    <span data-i18n="nav_create">Новый сервер</span>
+  </div>
+  <div class="nav-item" onclick="showPage('logs')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="1.5" width="12" height="13" rx="1.5"/><line x1="5" y1="5" x2="11" y2="5"/><line x1="5" y1="8" x2="11" y2="8"/><line x1="5" y1="11" x2="8" y2="11"/></svg>
+    <span data-i18n="nav_logs">Логи</span>
+  </div>
+  <div class="nav-item" onclick="showPage('delete')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="2,4 14,4"/><path d="M5 4V2.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 .5.5V4"/><rect x="3" y="4" width="10" height="10" rx="1"/><line x1="6.5" y1="7" x2="6.5" y2="11"/><line x1="9.5" y1="7" x2="9.5" y2="11"/></svg>
+    <span data-i18n="nav_delete">Удаление</span>
+  </div>
+  <div class="nav-item" onclick="showPage('tunnel')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 8 Q4 3 8 3 Q12 3 15 8 Q12 13 8 13 Q4 13 1 8Z"/><circle cx="8" cy="8" r="2.5"/></svg>
+    <span data-i18n="nav_tunnel">Туннель</span>
+  </div>
+  <div class="nav-item" onclick="showPage('settings')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2.5"/><path d="M8 1.5v1.2M8 13.3v1.2M1.5 8h1.2M13.3 8h1.2M3.4 3.4l.85.85M11.75 11.75l.85.85M3.4 12.6l.85-.85M11.75 4.25l.85-.85"/></svg>
+    <span data-i18n="nav_settings">Настройки</span>
+  </div>
+  <div class="sidebar-spacer"></div>
+  <div class="sys-status">
+    <div class="sys-row" style="margin-bottom:6px;">
+      <span style="font-size:11px;font-weight:500;color:var(--text2);"><span data-i18n="sys_system">Система</span></span>
+      <span class="status-dot" id="javaDot"></span>
+    </div>
+    <div class="sys-row"><span data-i18n="sys_java">Java</span><span class="sys-val" id="javaStatus">—</span></div>
+    <div class="sys-row"><span data-i18n="sys_ram">RAM</span><span class="sys-val" id="memInfo">—</span></div>
+    <div class="sys-row"><span data-i18n="sys_local">Локальный</span><span class="sys-val" id="localIP">—</span></div>
+  </div>
+</aside>
+
+<!-- ─── MAIN ─────────────────────────────────────────────────────────────────── -->
+<div class="main">
+  <div class="topbar">
+    <div class="breadcrumb">
+      <span class="breadcrumb-par" onclick="showPage('servers')">Foggyt</span>
+      <span class="breadcrumb-sep">/</span>
+      <span class="breadcrumb-cur" id="breadcrumbCur" data-i18n="nav_servers">Сервера</span>
+    </div>
+    <div class="topbar-right">
+      <div class="ip-pill" onclick="copyIP()" id="ipPill" id="ipPillTitle" title="">
+        <div class="ip-dot"></div>
+        <span style="font-size:10px;color:var(--text3);margin-right:3px;">IP</span>
+        <span id="ipDisplay">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ─── PAGE: Servers ──────────────────────────────────────────────────── -->
+    <div class="page active" id="page-servers">
+      <div class="section-header">
+        <div>
+          <div class="section-title" data-i18n="page_servers_title">Сервера</div>
+          <div class="section-sub" data-i18n="page_servers_sub">Управление запущенными инстансами</div>
+        </div>
+      </div>
+      <div id="serversList">
+        <div class="empty-state">
+          <div class="spinner-muted" style="margin-bottom:16px;width:20px;height:20px;"></div>
+          <div class="empty-sub" data-i18n="loading">Загрузка...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── PAGE: Create ───────────────────────────────────────────────────── -->
+    <div class="page" id="page-create">
+      <div class="section-header">
+        <div>
+          <div class="section-title" data-i18n="page_create_title">Новый сервер</div>
+          <div class="section-sub" data-i18n="page_create_sub">Настройте параметры — JAR скачается автоматически</div>
+        </div>
+      </div>
+      <div class="form-card">
+        <div class="form-section">
+          <div class="form-section-title" data-i18n="form_basic">Основное</div>
+          <div class="form-grid">
+            <div class="form-group full"><label class="form-label" data-i18n="label_name">Название</label><input class="form-input" id="cfg_name" type="text" placeholder="Мой Minecraft сервер"></div>
+            <div class="form-group"><label class="form-label" data-i18n="label_motd">MOTD</label><input class="form-input" id="cfg_motd" type="text" placeholder="Добро пожаловать"></div>
+            <div class="form-group"><label class="form-label" data-i18n="label_port">Порт</label><input class="form-input" id="cfg_port" type="number" value="25565" min="1024" max="65535"></div>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title" data-i18n="form_core">Ядро сервера</div>
+          <div class="core-grid">
+            <div><input type="radio" name="core" id="c_vanilla" value="vanilla" class="core-input" onchange="updateVersionHint()"><label for="c_vanilla" class="core-tile"><div class="core-mark"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="3" width="11" height="8" rx="1.5"/><polyline points="1.5,5 7,9 12.5,5"/></svg></div><span class="core-name" data-i18n="core_vanilla">Vanilla</span></label></div>
+            <div><input type="radio" name="core" id="c_paper" value="paper" class="core-input" checked onchange="updateVersionHint()"><label for="c_paper" class="core-tile"><div class="core-mark"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="1" width="10" height="12" rx="1.5"/><line x1="4" y1="5" x2="10" y2="5"/><line x1="4" y1="7.5" x2="10" y2="7.5"/><line x1="4" y1="10" x2="7" y2="10"/></svg></div><span class="core-name" data-i18n="core_paper">Paper</span></label></div>
+            <div><input type="radio" name="core" id="c_purpur" value="purpur" class="core-input" onchange="updateVersionHint()"><label for="c_purpur" class="core-tile"><div class="core-mark"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="7" cy="7" r="5"/><path d="M4.5 7 C4.5 5 6 4 7 4 C9 4 9.5 6 8 7 C6.5 8 7 10 7 10"/><line x1="7" y1="10" x2="7" y2="11"/></svg></div><span class="core-name" data-i18n="core_purpur">Purpur</span></label></div>
+            <div><input type="radio" name="core" id="c_folia" value="folia" class="core-input" onchange="updateVersionHint()"><label for="c_folia" class="core-tile"><div class="core-mark"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M7 12 C7 12 2 9 2 5 A5 5 0 0 1 12 5 C12 9 7 12 7 12Z"/></svg></div><span class="core-name" data-i18n="core_folia">Folia</span></label></div>
+            <div><input type="radio" name="core" id="c_forge" value="forge" class="core-input" onchange="updateVersionHint()"><label for="c_forge" class="core-tile"><div class="core-mark"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M7 2 L11 5 L11 9 L7 12 L3 9 L3 5 Z"/><line x1="7" y1="5" x2="7" y2="9"/><line x1="5" y1="7" x2="9" y2="7"/></svg></div><span class="core-name" data-i18n="core_forge">Forge</span></label></div>
+            <div><input type="radio" name="core" id="c_neoforge" value="neoforge" class="core-input" onchange="updateVersionHint()"><label for="c_neoforge" class="core-tile"><div class="core-mark"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M7 2 L11 5 L11 9 L7 12 L3 9 L3 5 Z"/><path d="M5 5 L9 9 M9 5 L5 9"/></svg></div><span class="core-name" data-i18n="core_neoforge">NeoForge</span></label></div>
+            <div><input type="radio" name="core" id="c_fabric" value="fabric" class="core-input" onchange="updateVersionHint()"><label for="c_fabric" class="core-tile"><div class="core-mark"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 2 L7 12 L12 2"/><path d="M4 7 L10 7"/></svg></div><span class="core-name" data-i18n="core_fabric">Fabric</span></label></div>
+            <div><input type="radio" name="core" id="c_quilt" value="quilt" class="core-input" onchange="updateVersionHint()"><label for="c_quilt" class="core-tile"><div class="core-mark"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="4.5" height="4.5" rx="1"/><rect x="7.5" y="2" width="4.5" height="4.5" rx="1"/><rect x="2" y="7.5" width="4.5" height="4.5" rx="1"/><rect x="7.5" y="7.5" width="4.5" height="4.5" rx="1"/></svg></div><span class="core-name" data-i18n="core_quilt">Quilt</span></label></div>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title" data-i18n="form_version">Версия и ресурсы</div>
+          <div class="form-grid" style="margin-bottom:18px;">
+            <div class="form-group">
+              <label class="form-label" data-i18n="label_mc_version">Версия Minecraft</label>
+              <select class="form-input" id="cfg_version" onchange="updateVersionHint()">
+                <option value="LATEST" data-i18n="version_loading">⏳ Загрузка версий...</option>
+              </select>
+              <div id="versionHint" style="font-size:11px;color:var(--text3);margin-top:4px;"></div>
+            </div>
+            <div class="form-group"><label class="form-label" data-i18n="label_max_players">Макс. игроков</label><input class="form-input" id="cfg_maxPlayers" type="number" value="20" min="1" max="200"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" data-i18n="label_ram">Оперативная память</label>
+            <div class="ram-display"><span id="ramVal">2</span><span class="ram-unit" data-i18n="unit_gb">GB</span></div>
+            <div class="ram-slider-wrap" id="ramWrap">
+              <div class="ram-track" id="ramTrack">
+                <div class="ram-track-fill" id="ramFill"></div>
+                <div class="ram-thumb" id="ramThumb"></div>
+              </div>
+              <input type="range" id="cfg_ram" min="1" max="32" value="2">
+            </div>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title" data-i18n="form_world">Мир и сложность</div>
+          <div class="diff-grid" style="margin-bottom:14px;">
+            <input type="radio" name="diff" id="d_p" value="peaceful" class="diff-input"><label for="d_p" class="diff-tile" data-i18n="diff_peaceful">Мирный</label>
+            <input type="radio" name="diff" id="d_e" value="easy" class="diff-input"><label for="d_e" class="diff-tile" data-i18n="diff_easy">Лёгкий</label>
+            <input type="radio" name="diff" id="d_n" value="normal" class="diff-input" checked><label for="d_n" class="diff-tile" data-i18n="diff_normal">Нормальный</label>
+            <input type="radio" name="diff" id="d_h" value="hard" class="diff-input"><label for="d_h" class="diff-tile" data-i18n="diff_hard">Сложный</label>
+            <input type="radio" name="diff" id="d_hc" value="hardcore" class="diff-input"><label for="d_hc" class="diff-tile" data-i18n="diff_hardcore">Хардкор</label>
+          </div>
+          <div class="form-group"><label class="form-label" data-i18n="label_seed">Сид мира</label><input class="form-input" id="cfg_seed" type="text"></div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title" data-i18n="form_modes">Режимы</div>
+          <div class="toggles-grid">
+            <div class="toggle-item"><span class="toggle-label" data-i18n="tog_offline">Пиратский</span><div class="toggle-switch" id="tog_offline" onclick="toggleSwitch(this)"></div></div>
+            <div class="toggle-item"><span class="toggle-label" data-i18n="tog_pvp">PvP</span><div class="toggle-switch on" id="tog_pvp" onclick="toggleSwitch(this)"></div></div>
+            <div class="toggle-item"><span class="toggle-label" data-i18n="tog_whitelist_label">Белый список</span><div class="toggle-switch" id="tog_whitelist" onclick="toggleSwitch(this)"></div></div>
+            <div class="toggle-item"><span class="toggle-label" data-i18n="tog_daynight">Смена дня и ночи</span><div class="toggle-switch on" id="tog_daynight" onclick="toggleSwitch(this)"></div></div>
+            <div class="toggle-item"><span class="toggle-label" data-i18n="tog_weather">Смена погоды</span><div class="toggle-switch on" id="tog_weather" onclick="toggleSwitch(this)"></div></div>
+            <div class="toggle-item"><span class="toggle-label" data-i18n="tog_keepinv">Сохранение инвентаря</span><div class="toggle-switch" id="tog_keepinv" onclick="toggleSwitch(this)"></div></div>
+            <div class="toggle-item"><span class="toggle-label" data-i18n="tog_spawnprot">Защита спавна</span><div class="toggle-switch on" id="tog_spawnprot" onclick="toggleSwitch(this)"></div></div>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title" data-i18n="form_rules">Правила мира</div>
+          <div class="toggles-grid">
+            <div class="toggle-item"><span class="toggle-label" data-i18n="tog_spawnmonsters">Спавн мобов</span><div class="toggle-switch on" id="tog_spawnmonsters" onclick="toggleSwitch(this)"></div></div>
+            <div class="toggle-item"><span class="toggle-label" data-i18n="tog_spawnanimals">Спавн животных</span><div class="toggle-switch on" id="tog_spawnanimals" onclick="toggleSwitch(this)"></div></div>
+            <div class="toggle-item"><span class="toggle-label" data-i18n="tog_mobgriefing">Разрушение мобами</span><div class="toggle-switch on" id="tog_mobgriefing" onclick="toggleSwitch(this)"></div></div>
+            <div class="toggle-item"><span class="toggle-label" data-i18n="tog_nether">Нижний мир</span><div class="toggle-switch on" id="tog_nether" onclick="toggleSwitch(this)"></div></div>
+          </div>
+        </div>
+        <div class="form-section" id="whitelistSection" style="display:none;">
+          <div class="form-section-title" data-i18n="form_whitelist">Белый список</div>
+          <div class="form-group"><label class="form-label" data-i18n="label_whitelist_players">Никнеймы через запятую</label><input class="form-input" id="cfg_whitelist" type="text" placeholder="Steve, Alex, Notch"></div>
+        </div>
+        <div class="form-section" style="border-bottom:none;">
+          <div class="progress-container" id="createProgress">
+            <div class="progress-msg" id="progressMsg" data-i18n="progress_init">Инициализация...</div>
+            <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;">
+            <button class="btn btn-primary btn-lg" id="createBtn" onclick="createServer()" data-i18n="btn_create_server">Создать сервер</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── PAGE: Logs ─────────────────────────────────────────────────────── -->
+    <div class="page" id="page-logs">
+      <div class="section-header">
+        <div><div class="section-title" data-i18n="page_logs_title">Логи</div><div class="section-sub" data-i18n="page_logs_sub">Выберите сервер для просмотра логов</div></div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <select class="form-input" id="logsServerSelect" onchange="switchLogsServer()" style="width:200px;"><option value="" data-i18n="select_server">— Выбрать сервер —</option></select>
+          <button class="btn btn-ghost btn-sm" onclick="refreshLogs()" data-i18n="btn_refresh">Обновить</button>
+        </div>
+      </div>
+      <div id="logsJavaError" style="display:none;padding:10px 14px;background:var(--red-dim);border:1px solid rgba(248,113,113,0.25);border-radius:var(--radius-sm);font-size:12.5px;color:var(--red);line-height:1.6;"></div>
+      <div class="console" id="logsContent" style="height:calc(100vh - 220px);" data-i18n-placeholder="logs_select_server">//  Выберите сервер</div>
+      <div class="cmd-row">
+        <input class="form-input" id="cmdInput" type="text" id="cmdInputEl" placeholder="" data-i18n-placeholder="cmd_placeholder" onkeydown="if(event.key==='Enter')sendCmd()">
+        <button class="btn btn-secondary btn-sm" onclick="sendCmd()" data-i18n="btn_send">Отправить</button>
+      </div>
+    </div>
+
+    <!-- ─── PAGE: Delete ───────────────────────────────────────────────────── -->
+    <div class="page" id="page-delete">
+      <div class="section-header">
+        <div><div class="section-title" data-i18n="page_delete_title">Удаление серверов</div><div class="section-sub" data-i18n="page_delete_sub">Действие необратимо — папка с данными будет удалена</div></div>
+      </div>
+      <div id="deleteList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+
+    <!-- ─── PAGE: Tunnel ───────────────────────────────────────────────────── -->
+    <div class="page" id="page-tunnel">
+      <div class="section-header">
+        <div><div class="section-title" data-i18n="page_tunnel_title">Playit.gg — Туннель</div><div class="section-sub" data-i18n="page_tunnel_sub">Бесплатный туннель — адрес сохраняется между перезапусками</div></div>
+        <div style="display:flex;gap:8px;" id="tunnelActions"></div>
+      </div>
+
+      <div class="form-card" style="margin-top:4px;">
+        <!-- Status row -->
+        <div style="padding:20px 24px;border-bottom:1px solid var(--border);">
+          <div style="display:flex;align-items:center;gap:16px;">
+            <div id="tunnelStatusIcon" style="width:44px;height:44px;border-radius:50%;background:var(--surface3);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="var(--text3)" stroke-width="1.5"><path d="M1 8 Q4 3 8 3 Q12 3 15 8 Q12 13 8 13 Q4 13 1 8Z"/><circle cx="8" cy="8" r="2.5"/></svg>
+            </div>
+            <div style="flex:1;">
+              <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:3px;" id="tunnelStatusText" data-i18n="tunnel_checking">Проверяем...</div>
+              <div style="font-size:12px;color:var(--text3);" id="tunnelStatusSub" data-i18n="tunnel_default_sub">Playit.gg создаёт публичный адрес для вашего сервера</div>
+            </div>
+            <div id="tunnelAddrBadge" style="display:none;padding:8px 16px;background:var(--accent-dim);border:1px solid rgba(74,222,147,0.25);border-radius:var(--radius);font-family:var(--mono);font-size:13px;color:var(--accent);cursor:pointer;" onclick="copyTunnelAddr()" title="Нажми чтобы скопировать">—</div>
+          </div>
+        </div>
+
+        <div id="claimSection" style="display:none;padding:18px 24px;border-bottom:1px solid var(--border);">
+          <div class="warn-banner" style="margin-bottom:14px;">
+            <svg class="warn-banner-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M8 2L14.5 13H1.5L8 2Z"/>
+              <line x1="8" y1="6.5" x2="8" y2="10"/>
+              <circle cx="8" cy="11.5" r="0.6" fill="currentColor" stroke="none"/>
+            </svg>
+            <div>
+              <div class="warn-banner-title" data-i18n="tunnel_claim_title">Требуется регистрация туннеля</div>
+              <span data-i18n="tunnel_claim_body">Claim URL появится в логах ниже — скопируй и открой в браузере. Одноразовая процедура.</span>
+            </div>
+          </div>
+          <!-- Manual address input -->
+          <div id="manualAddrSection" style="display:none;margin-bottom:14px;padding:12px;background:var(--surface3);border-radius:var(--radius-sm);">
+            <div style="font-size:12px;color:var(--text2);margin-bottom:8px;" data-i18n="tunnel_manual_addr_hint">Адрес из playit.gg (например: wobbly-purple.gl.joinmc.link)</div>
+            <div style="display:flex;gap:8px;">
+              <input class="form-input" id="manualAddrInput" type="text" placeholder="wobbly-purple.gl.joinmc.link" style="flex:1;font-family:var(--mono);font-size:12px;">
+              <button class="btn btn-primary btn-sm" onclick="setManualTunnelAddr()" data-i18n="btn_save">Сохранить</button>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
+            <input class="form-input" id="claimUrlInput" type="text" placeholder="https://playit.gg/claim/30ba0ab086" style="flex:1;font-family:var(--mono);font-size:12px;">
+            <button class="btn btn-primary" onclick="openManualClaim()" data-i18n="btn_open">Открыть</button>
+            <button class="btn btn-ghost btn-sm" onclick="toggleManualAddr()" data-i18n="tunnel_manual_btn">Ввести адрес вручную</button>
+          </div>
+        </div>
+
+        <!-- Download progress -->
+        <div id="tunnelDownloadProgress" style="display:none;padding:20px 24px;border-bottom:1px solid var(--border);background:var(--accent-dim);">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <div style="font-size:13px;font-weight:500;color:var(--accent);" id="tunnelProgressMsg" data-i18n="tunnel_downloading">Скачиваем Playit...</div>
+            <div style="font-size:12px;font-family:var(--mono);color:var(--text3);" id="tunnelProgressPct">0%</div>
+          </div>
+          <div style="height:6px;background:rgba(74,222,147,0.15);border-radius:100px;overflow:hidden;">
+            <div id="tunnelProgressFill" style="height:100%;width:0%;background:var(--accent);border-radius:100px;transition:width .4s ease;"></div>
+          </div>
+          <div style="font-size:11px;color:var(--text3);margin-top:8px;" id="tunnelProgressSub" data-i18n="btn_wait">Подождите...</div>
+        </div>
+
+        <!-- Tunnel logs -->
+        <div style="padding:18px 24px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <div style="font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);" data-i18n="tunnel_logs_title">Логи туннеля</div>
+            <button class="btn btn-ghost btn-sm" onclick="refreshTunnelLogs()" style="font-size:11px;padding:3px 8px;" data-i18n="tunnel_refresh_btn">Обновить</button>
+          </div>
+          <div class="console" id="tunnelLogs" style="height:240px;" data-i18n="tunnel_logs_empty">// Туннель не запущен</div>
+        </div>
+      </div>
+
+      <!-- How it works -->
+      <div class="form-card">
+        <div style="padding:20px 24px;border-bottom:1px solid var(--border);">
+          <div style="font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin-bottom:16px;" data-i18n="tunnel_how_title">Как это работает</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;">
+            <div style="padding:14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);"><div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;" data-i18n="tunnel_step1_title">1. Скачай и запусти</div><div style="font-size:12px;color:var(--text3);line-height:1.6;" data-i18n="tunnel_step1_body">Foggyt скачивает Playit автоматически (~5 MB)</div></div>
+            <div style="padding:14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);"><div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;" data-i18n="tunnel_step2_title">2. Зарегистрируй туннель</div><div style="font-size:12px;color:var(--text3);line-height:1.6;" data-i18n="tunnel_step2_body">Claim URL появится в логах ниже жёлтым цветом</div></div>
+            <div style="padding:14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);"><div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;" data-i18n="tunnel_step3_title">3. Дай адрес друзьям</div><div style="font-size:12px;color:var(--text3);line-height:1.6;">Адрес <span style="font-family:var(--mono);color:var(--accent);">abc.playit.gg:PORT</span> сохраняется между перезапусками</div></div>
+          </div>
+        </div>
+        <div style="padding:14px 24px;"><div style="font-size:12px;color:var(--text3);line-height:1.8;"><span data-i18n="tunnel_footer">Playit.gg — бесплатный сервис, не требует проброса портов. Адрес сохраняется в файле и не нужно вводить повторно.</span></div></div>
+      </div>
+    </div>
+
+
+    <!-- ─── PAGE: Settings ─────────────────────────────────────────────────── -->
+    <div class="page" id="page-settings">
+      <div class="section-header">
+        <div>
+          <div class="section-title" data-i18n="page_settings_title">Настройки</div>
+        </div>
+      </div>
+      <div class="form-card" style="margin-top:8px;">
+        <div class="form-section">
+          <div class="form-section-title" data-i18n="settings_language_title">Язык / Language</div>
+          <div style="display:flex;gap:10px;">
+            <div class="lang-btn" id="lang-ru" onclick="setLang('ru')">
+              <span style="font-size:18px;line-height:1;">🇷🇺</span>
+              <span>Русский</span>
+            </div>
+            <div class="lang-btn" id="lang-en" onclick="setLang('en')">
+              <span style="font-size:18px;line-height:1;">🇬🇧</span>
+              <span>English</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL: Edit server -->
+<div class="modal-overlay" id="modal-edit">
+  <div class="modal" style="width:min(640px,95vw);">
+    <div class="modal-header">
+      <span class="modal-title" id="editModalTitle" data-i18n="modal_edit_title">Изменить сервер</span>
+      <button class="modal-close" onclick="closeModal('modal-edit')">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="1" y1="1" x2="11" y2="11"/><line x1="11" y1="1" x2="1" y2="11"/>
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:0;">
+
+      <!-- Основное -->
+      <div style="margin-bottom:18px;">
+        <div class="form-section-title" style="margin-bottom:10px;" data-i18n="edit_basic">Основное</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+          <div class="form-group">
+            <label class="form-label" data-i18n="label_name">Название</label>
+            <input class="form-input" id="edit_name" type="text">
+          </div>
+          <div class="form-group">
+            <label class="form-label" data-i18n="label_motd">MOTD</label>
+            <input class="form-input" id="edit_motd" type="text">
+          </div>
+          <div class="form-group">
+            <label class="form-label" data-i18n="label_max_players">Макс. игроков</label>
+            <input class="form-input" id="edit_maxPlayers" type="number" min="1" max="200">
+          </div>
+          <div class="form-group">
+            <label class="form-label" data-i18n="edit_label_ram">RAM</label>
+            <select class="form-input" id="edit_ram">
+              <option value="1G">1 GB</option><option value="2G">2 GB</option>
+              <option value="3G">3 GB</option><option value="4G">4 GB</option>
+              <option value="6G">6 GB</option><option value="8G">8 GB</option>
+              <option value="12G">12 GB</option><option value="16G">16 GB</option>
+              <option value="32G">32 GB</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Сложность -->
+      <div style="margin-bottom:18px;">
+        <div class="form-section-title" style="margin-bottom:10px;" data-i18n="edit_difficulty">Сложность</div>
+        <div class="diff-grid">
+          <input type="radio" name="edit_diff" id="ed_p" value="peaceful" class="diff-input"><label for="ed_p" class="diff-tile" data-i18n="diff_peaceful">Мирный</label>
+          <input type="radio" name="edit_diff" id="ed_e" value="easy"     class="diff-input"><label for="ed_e" class="diff-tile" data-i18n="diff_easy">Лёгкий</label>
+          <input type="radio" name="edit_diff" id="ed_n" value="normal"   class="diff-input"><label for="ed_n" class="diff-tile" data-i18n="diff_normal">Нормальный</label>
+          <input type="radio" name="edit_diff" id="ed_h" value="hard"     class="diff-input"><label for="ed_h" class="diff-tile" data-i18n="diff_hard">Сложный</label>
+          <input type="radio" name="edit_diff" id="ed_hc" value="hardcore" class="diff-input"><label for="ed_hc" class="diff-tile" data-i18n="diff_hardcore">Хардкор</label>
+        </div>
+      </div>
+
+      <!-- Режимы -->
+      <div style="margin-bottom:18px;">
+        <div class="form-section-title" style="margin-bottom:10px;" data-i18n="edit_modes">Режимы</div>
+        <div class="toggles-grid">
+          <div class="toggle-item"><span class="toggle-label" data-i18n="tog_offline">Пиратский</span><div class="toggle-switch" id="etog_offline" onclick="toggleSwitch(this)"></div></div>
+          <div class="toggle-item"><span class="toggle-label" data-i18n="tog_pvp">PvP</span><div class="toggle-switch" id="etog_pvp" onclick="toggleSwitch(this)"></div></div>
+          <div class="toggle-item"><span class="toggle-label" data-i18n="tog_whitelist_label">Белый список</span><div class="toggle-switch" id="etog_whitelist" onclick="toggleSwitch(this)"></div></div>
+          <div class="toggle-item"><span class="toggle-label" data-i18n="tog_daynight">Смена дня и ночи</span><div class="toggle-switch" id="etog_daynight" onclick="toggleSwitch(this)"></div></div>
+          <div class="toggle-item"><span class="toggle-label" data-i18n="tog_weather">Смена погоды</span><div class="toggle-switch" id="etog_weather" onclick="toggleSwitch(this)"></div></div>
+          <div class="toggle-item"><span class="toggle-label" data-i18n="tog_keepinv">Сохранение инвентаря</span><div class="toggle-switch" id="etog_keepinv" onclick="toggleSwitch(this)"></div></div>
+          <div class="toggle-item"><span class="toggle-label" data-i18n="tog_spawnprot">Защита спавна</span><div class="toggle-switch" id="etog_spawnprot" onclick="toggleSwitch(this)"></div></div>
+        </div>
+      </div>
+
+      <!-- Белый список -->
+      <div id="editWhitelistSection" style="margin-bottom:18px;">
+        <div class="form-section-title" style="margin-bottom:10px;" data-i18n="edit_whitelist">Белый список</div>
+        <div class="form-group">
+          <label class="form-label" data-i18n="label_whitelist_players">Никнеймы через запятую</label>
+          <input class="form-input" id="edit_whitelist" type="text" placeholder="Steve, Alex, Notch">
+        </div>
+      </div>
+
+      <!-- Правила мира -->
+      <div style="margin-bottom:18px;">
+        <div class="form-section-title" style="margin-bottom:10px;" data-i18n="edit_rules">Правила мира</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="toggle-item"><span class="toggle-label" data-i18n="tog_spawnmonsters">Спавн мобов</span><div class="toggle-switch" id="etog_spawnmonsters" onclick="toggleSwitch(this)"></div></div>
+          <div class="toggle-item"><span class="toggle-label" data-i18n="tog_spawnanimals">Спавн животных</span><div class="toggle-switch" id="etog_spawnanimals" onclick="toggleSwitch(this)"></div></div>
+          <div class="toggle-item"><span class="toggle-label" data-i18n="tog_mobgriefing">Разрушение блоков</span><div class="toggle-switch" id="etog_mobgriefing" onclick="toggleSwitch(this)"></div></div>
+          <div class="toggle-item"><span class="toggle-label" data-i18n="tog_nether">Нижний мир</span><div class="toggle-switch" id="etog_nether" onclick="toggleSwitch(this)"></div></div>
+        </div>
+      </div>
+
+      <!-- Предупреждение если сервер запущен -->
+      <div id="editRunningWarn" style="display:none;margin-bottom:14px;">
+        <div class="warn-banner">
+          <svg class="warn-banner-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M8 2L14.5 13H1.5L8 2Z"/>
+            <line x1="8" y1="6.5" x2="8" y2="10"/>
+            <circle cx="8" cy="11.5" r="0.6" fill="currentColor" stroke="none"/>
+          </svg>
+          <div>
+            <div class="warn-banner-title" data-i18n="edit_running_warn_title">Сервер запущен</div>
+            <span data-i18n="edit_running_warn_body">Некоторые настройки (PvP, RAM, порт) вступят в силу только после перезапуска. Белый список и сложность применятся сразу.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Кнопки -->
+      <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:4px;">
+        <button class="btn btn-ghost" onclick="closeModal('modal-edit')" data-i18n="edit_cancel">Отмена</button>
+        <button class="btn btn-primary" id="editSaveBtn" onclick="saveEdit()" data-i18n="edit_save">Сохранить</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Players -->
+<div class="modal-overlay" id="modal-players">
+  <div class="modal" style="width:min(760px,95vw);">
+    <div class="modal-header">
+      <span class="modal-title" data-i18n="modal_players">Игроки</span>
+      <button class="modal-close" onclick="closeModal('modal-players')"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><line x1="1" y1="1" x2="11" y2="11"/><line x1="11" y1="1" x2="1" y2="11"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div id="playersList" class="players-grid"><div style="text-align:center;padding:30px;color:var(--text3);font-size:13px;" data-i18n="loading">Загрузка...</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Backups -->
+<div class="modal-overlay" id="modal-backups">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" data-i18n="modal_backups">Резервные копии</span>
+      <button class="modal-close" onclick="closeModal('modal-backups')"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><line x1="1" y1="1" x2="11" y2="11"/><line x1="11" y1="1" x2="1" y2="11"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <span style="font-size:13px;color:var(--text3);" data-i18n="backup_desc">Бекап сохраняет текущее состояние мира</span>
+        <button class="btn btn-primary btn-sm" onclick="createBackup()" data-i18n="btn_create_backup">Создать бекап</button>
+      </div>
+      <div id="backupsList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Custom confirm modal -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <div style="display:flex;align-items:flex-start;gap:14px;">
+      <div class="confirm-icon" id="confirmIcon">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M8 2L14.5 13H1.5L8 2Z"/>
+          <line x1="8" y1="6.5" x2="8" y2="10"/>
+          <circle cx="8" cy="11.5" r="0.6" fill="currentColor" stroke="none"/>
+        </svg>
+      </div>
+      <div style="flex:1;min-width:0;">
+        <div class="confirm-title" id="confirmTitle" data-i18n="confirm_title">Подтвердите действие</div>
+        <div class="confirm-body" id="confirmBody"></div>
+        <div class="confirm-actions">
+          <button class="btn btn-ghost" id="confirmCancel" onclick="confirmResolve(false)" data-i18n="confirm_cancel">Отмена</button>
+          <button class="btn" id="confirmOk" onclick="confirmResolve(true)" data-i18n="confirm_ok">Подтвердить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+const API = 'http://localhost:3000/api';
+let activeId = null;
+let localIP  = '—';
+
+// ─── Navigation ───────────────────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  const labels = { servers:t('nav_servers'), create:t('nav_create'), logs:t('nav_logs'), delete:t('nav_delete'), tunnel:t('nav_tunnel'), settings:t('nav_settings') };
+  document.getElementById('breadcrumbCur').textContent = labels[name] || name;
+  const idx = { servers:0, create:1, logs:2, delete:3, tunnel:4, settings:5 };
+  document.querySelectorAll('.nav-item')[idx[name]]?.classList.add('active');
+  if (name === 'servers')   loadServers();
+  if (name === 'logs')      initLogsPage();
+  if (name === 'delete')    loadDeletePage();
+  if (name === 'tunnel')    initTunnelPage();
+  if (name === 'create')    loadVersions();
+  applyTranslations();
+}
+
+// ─── Звуковое уведомление при старте сервера ─────────────────────────────────
+let _soundChecked = false;
+let _soundAvailable = false;
+
+async function checkSound() {
+  if (_soundChecked) return _soundAvailable;
+  try {
+    const r = await fetch(API + '/sound/list');
+    const d = await r.json();
+    _soundAvailable = d.files && d.files.length > 0;
+    _soundChecked   = true;
+  } catch { _soundAvailable = false; }
+  return _soundAvailable;
+}
+
+async function playStartupSound() {
+  try {
+    const hasSound = await checkSound();
+    if (!hasSound) return;
+    const audio = new Audio(API + '/sound/startup?t=' + Date.now());
+    audio.volume = 0.7;
+    audio.play().catch(() => {}); // ignore autoplay policy errors
+  } catch {}
+}
+
+
+let _confirmResolve = null;
+
+function confirmResolve(result) {
+  document.getElementById('confirmOverlay').classList.remove('open');
+  if (_confirmResolve) { _confirmResolve(result); _confirmResolve = null; }
+}
+
+// type: 'warn' | 'danger'
+function appConfirm({ title, body, okText, type = 'warn' } = {}) {
+  if (!okText) okText = t('confirm_ok');
+  return new Promise(resolve => {
+    _confirmResolve = resolve;
+    document.getElementById('confirmTitle').textContent = title || t('confirm_title');
+    document.getElementById('confirmBody').textContent  = body  || '';
+    const icon = document.getElementById('confirmIcon');
+    const ok   = document.getElementById('confirmOk');
+    icon.className = 'confirm-icon ' + type;
+    if (type === 'danger') {
+      // Меняем иконку на крест для опасных действий
+      icon.innerHTML = '<svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6.5"/><line x1="5.5" y1="5.5" x2="10.5" y2="10.5"/><line x1="10.5" y1="5.5" x2="5.5" y2="10.5"/></svg>';
+      ok.className = 'btn btn-danger';
+    } else {
+      icon.innerHTML = '<svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2L14.5 13H1.5L8 2Z"/><line x1="8" y1="6.5" x2="8" y2="10"/><circle cx="8" cy="11.5" r="0.6" fill="currentColor" stroke="none"/></svg>';
+      ok.className = 'btn btn-primary';
+    }
+    ok.textContent = okText;
+    document.getElementById('confirmOverlay').classList.add('open');
+  });
+}
+
+// Закрытие по клику на оверлей
+document.getElementById('confirmOverlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('confirmOverlay')) confirmResolve(false);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('confirmOverlay').classList.contains('open')) {
+    confirmResolve(false);
+  }
+});
+
+
+const WARN_ICON = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="flex-shrink:0;vertical-align:middle;"><path d="M8 2L14.5 13H1.5L8 2Z"/><line x1="8" y1="6.5" x2="8" y2="10"/><circle cx="8" cy="11.5" r="0.6" fill="currentColor" stroke="none"/></svg>';
+const ERR_ICON  = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="flex-shrink:0;vertical-align:middle;"><circle cx="8" cy="8" r="6.5"/><line x1="8" y1="5" x2="8" y2="9"/><circle cx="8" cy="11" r="0.6" fill="currentColor" stroke="none"/></svg>';
+
+function makeWarnBanner(title, body) {
+  return '<div class="warn-banner">'
+    + '<span class="warn-banner-icon">' + WARN_ICON + '</span>'
+    + '<div><div class="warn-banner-title">' + esc(title) + '</div>' + (body ? esc(body) : '') + '</div>'
+    + '</div>';
+}
+function makeErrBanner(title, body) {
+  return '<div class="err-banner">'
+    + '<span class="err-banner-icon">' + ERR_ICON + '</span>'
+    + '<div><div style="font-size:12.5px;font-weight:600;color:var(--red);margin-bottom:4px;">' + esc(title) + '</div>' + (body ? esc(body) : '') + '</div>'
+    + '</div>';
+}
+
+
+let versionsLoaded = false;
+let allVersions    = []; // все версии из Mojang
+
+// Совместимость ядер: минимальная версия и подсказка
+const CORE_COMPAT = {
+  vanilla:  { min: '1.2.5',  hint: () => t('hint_vanilla') },
+  paper:    { min: '1.8',    hint: () => t('hint_paper') },
+  purpur:   { min: '1.14',   hint: () => t('hint_purpur') },
+  fabric:   { min: '1.14',   hint: () => t('hint_fabric') },
+  folia:    { min: '1.20',   hint: () => t('hint_folia') },
+  neoforge: { min: '1.20.2', hint: () => t('hint_neoforge') },
+  forge:    { min: '1.1',    hint: () => t('hint_forge') },
+  quilt:    { min: '1.14',   hint: () => t('hint_quilt'), _old: 'Поддерживает 1.14 и новее' },
+};
+
+// Сравнивает версии "1.20.1" > "1.14" → true
+function versionGte(a, b) {
+  const pa = a.split('.').map(Number);
+  const pb = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const diff = (pa[i]||0) - (pb[i]||0);
+    if (diff !== 0) return diff > 0;
+  }
+  return true;
+}
+
+function updateVersionHint() {
+  const core    = document.querySelector('input[name="core"]:checked')?.value || 'paper';
+  const ver     = document.getElementById('cfg_version').value;
+  const hint    = document.getElementById('versionHint');
+  const compat  = CORE_COMPAT[core];
+  if (!compat) { hint.textContent = ''; return; }
+
+  if (ver !== 'LATEST' && !versionGte(ver, compat.min)) {
+    hint.style.color   = 'var(--red)';
+    hint.innerHTML = '<span style="display:inline-flex;align-items:center;gap:5px;">'
+      + '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="flex-shrink:0;color:var(--red)"><path d="M8 2L14.5 13H1.5L8 2Z"/><line x1="8" y1="7" x2="8" y2="10"/><circle cx="8" cy="12" r="0.5" fill="currentColor"/></svg>'
+      + '<span>' + core.charAt(0).toUpperCase()+core.slice(1) + ' ' + t('hint_no_support') + ' ' + ver + '. ' + t('hint_min') + ': ' + compat.min + '</span>'
+      + '</span>';
+    hint.style.color = 'var(--red)';
+  } else {
+    hint.style.color   = 'var(--text3)';
+    hint.textContent   = compat.hint;
+  }
+}
+
+async function loadVersions() {
+  if (versionsLoaded) { updateVersionHint(); return; }
+  const sel = document.getElementById('cfg_version');
+  const hint = document.getElementById('versionHint');
+  sel.innerHTML = '<option value="LATEST">⏳ '+t('version_checking')+'</option>';
+  hint.style.color   = 'var(--text3)';
+  hint.textContent   = t('version_fetching');
+  try {
+    const r = await fetch(API + '/versions');
+    const d = await r.json();
+    if (!d.versions || !d.versions.length) throw new Error('empty');
+
+    allVersions = d.versions;
+    sel.innerHTML = '<option value="LATEST">'+t('version_latest') + d.versions[0] + ')</option>'
+      + d.versions.map(v => '<option value="' + v + '">' + v + '</option>').join('');
+
+    versionsLoaded = true;
+    console.log('[Versions] Загружено', d.versions.length, 'версий с серверным JAR');
+  } catch (e) {
+    const fallback = [
+      '1.21.4','1.21.1','1.21','1.20.6','1.20.4','1.20.2','1.20.1',
+      '1.19.4','1.19.2','1.18.2','1.17.1','1.16.5','1.15.2','1.14.4',
+      '1.13.2','1.12.2','1.11.2','1.10.2','1.9.4','1.8.9','1.7.10',
+      '1.6.4','1.5.2','1.4.7','1.3.2','1.2.5',
+    ];
+    allVersions = fallback;
+    sel.innerHTML = '<option value="LATEST">'+t('version_latest')+')</option>'
+      + fallback.map(v => '<option value="' + v + '">' + v + '</option>').join('');
+    console.warn('[Versions] Ошибка, используем фоллбек:', e.message);
+  }
+  updateVersionHint();
+}
+
+
+async function loadSystem() {
+  try {
+    const r = await fetch(API + '/system');
+    const d = await r.json();
+    localIP = d.externalIP || d.localIP || '—';
+    document.getElementById('localIP').textContent   = d.localIP;
+    document.getElementById('memInfo').textContent   = d.usedMemGB + '/' + d.totalMemGB + 'G';
+    document.getElementById('ipDisplay').textContent = d.externalIP || d.localIP || '—';
+    const dot = document.getElementById('javaDot');
+    const js  = document.getElementById('javaStatus');
+    if (d.javaFound) { dot.className = 'status-dot ok'; js.textContent = 'Java ' + (d.javaMajor||'?'); }
+    else             { dot.className = 'status-dot err'; js.textContent = t('java_not_found'); }
+  } catch { document.getElementById('javaStatus').textContent = 'Offline'; }
+}
+
+// ─── Servers ──────────────────────────────────────────────────────────────────
+async function loadServers() {
+  try {
+    const r = await fetch(API + '/servers');
+    const servers = await r.json();
+    // Проверяем появились ли новые запущенные серверы
+    const nowRunning = new Set(servers.filter(s => s.status === 'running').map(s => s.id));
+    for (const id of nowRunning) {
+      if (!_prevRunning.has(id)) {
+        // Этот сервер только что запустился
+        playStartupSound();
+        break; // играем один раз даже если несколько запустились
+      }
+    }
+    _prevRunning = nowRunning;
+    renderServers(servers);
+  } catch {
+    document.getElementById('serversList').innerHTML =
+      '<div class="empty-state"><div class="empty-title">'+t('empty_no_connection')+'</div><div class="empty-sub">'+t('empty_no_connection_sub')+'</div></div>';
+  }
+}
+let _prevRunning = new Set();
+
+const STATUS_LABEL = () => ({ running:t('status_running'), stopped:t('status_stopped'), starting:t('status_starting'), stopping:t('status_stopping'), error:t('status_error'), not_found:t('status_not_found') });
+const DIFF_LABEL   = () => ({ peaceful:t('diff_map_peaceful'), easy:t('diff_map_easy'), normal:t('diff_map_normal'), hard:t('diff_map_hard') });
+
+function renderServers(servers) {
+  const el = document.getElementById('serversList');
+  if (!servers.length) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-title">'+t('empty_no_servers')+'</div><div class="empty-sub">'+t('empty_no_servers_sub')+'</div><button class="btn btn-primary" onclick="showPage(\'create\')" style="margin-top:4px;" data-i18n="btn_create_server">Создать сервер</button></div>';
+    return;
+  }
+  function buildCard(s) {
+    const st   = s.status || 'not_found';
+    const port = s.config ? (s.config.port || 25565) : 25565;
+    const isOn = st === 'running';
+
+    // Один адрес — Playit.gg если туннель активен, иначе LAN
+    const ipRow = isOn ? (
+      '<div class="card-ip-row" id="addrrow-' + s.id + '" onclick="copyServerAddr(\'' + s.id + '\',\'' + port + '\')">'
+        + '<span class="card-ip-label">'+t('card_address')+'</span>'
+        + '<span class="card-ip-val" id="addrval-' + s.id + '">⏳</span>'
+        + '<span class="copy-hint">'+t('copy_hint')+'</span>'
+      + '</div>'
+    ) : '';
+
+    var psBtn;
+    if (st === 'running') {
+      psBtn = '<button class="btn-stop" onclick="action(\'' + s.id + '\',\'stop\')" title="'+t('btn_stop_title')+'">'
+        + '<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><rect x="1" y="1" width="10" height="10" rx="2"/></svg></button>';
+    } else if (st === 'starting' || st === 'stopping') {
+      psBtn = '<button class="btn-starting"><div class="spinner-muted" style="width:14px;height:14px;"></div></button>';
+    } else {
+      psBtn = '<button class="btn-play" onclick="action(\'' + s.id + '\',\'start\')" title="'+t('btn_start_title')+'">'
+        + '<svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M3 2.5 L11.5 7 L3 11.5 Z"/></svg></button>';
+    }
+    const cfg = s.config || {};
+    return '<div class="server-card">'
+      + '<div class="card-stripe ' + st + '"></div>'
+      + '<div class="card-body">'
+        + (s.error && s.status === 'error' ? '<div style="margin:0 0 10px;padding:10px 12px;background:var(--red-dim);border:1px solid rgba(248,113,113,0.2);border-radius:var(--radius-sm);font-size:12px;color:var(--red);">' + esc(s.error) + '</div>' : '')
+        + '<div class="card-top">'
+          + '<div><div class="card-name">' + esc(s.name) + '</div><div class="card-sub">' + esc(cfg.core||'paper') + ' &middot; ' + esc(cfg.version||'latest') + '</div></div>'
+          + '<div class="status-chip ' + st + '"><div class="status-chip-dot"></div>' + (STATUS_LABEL()[st]||st) + '</div>'
+        + '</div>'
+        + '<div class="card-stats">'
+          + '<div class="stat-cell"><div class="stat-label">RAM</div><div class="stat-val">' + esc(cfg.ram||'2G') + '</div></div>'
+          + '<div class="stat-cell"><div class="stat-label">'+t('card_stat_players')+'</div><div class="stat-val">— / ' + (cfg.maxPlayers||20) + '</div></div>'
+          + '<div class="stat-cell"><div class="stat-label">'+t('card_stat_difficulty')+'</div><div class="stat-val">' + (DIFF_LABEL()[cfg.difficulty]||'—') + '</div></div>'
+        + '</div>'
+        + ipRow
+        + '<div class="card-actions">'
+          + psBtn
+          + '<button class="btn btn-ghost btn-sm" onclick="openPlayers(\'' + s.id + '\')">'+t('card_players')+'</button>'
+          + '<button class="btn btn-ghost btn-sm" onclick="openBackups(\'' + s.id + '\')">'+t('card_backups')+'</button>'
+          + '<button class="btn btn-ghost btn-sm" onclick="openEdit(\'' + s.id + '\')">'+t('card_edit')+'</button>'
+          + '<button class="btn btn-ghost btn-sm" onclick="openFolder(\'' + s.id + '\')">'+t('card_folder')+'</button>'
+          + (isOn ? '<button class="btn btn-ghost btn-sm" onclick="openDiag(\'' + s.id + '\')">'+t('card_diag')+'</button>' : '')
+        + '</div>'
+      + '</div></div>';
+  }
+  el.innerHTML = '<div class="servers-grid">' + servers.map(buildCard).join('') + '</div>';
+  // Подгружаем адрес для запущенных серверов (Playit если активен, иначе LAN)
+  servers.filter(s => s.status === 'running').forEach(s => loadServerAddr(s.id, s.config?.port || 25565));
+}
+
+async function loadServerAddr(id, port) {
+  const el = document.getElementById('addrval-' + id);
+  if (!el) return;
+  try {
+    const r = await fetch(API + '/playit/status');
+    const d = await r.json();
+    if (d.status === 'running' && d.tunnelAddr) {
+      el.textContent = d.tunnelAddr;
+      el.style.color = 'var(--accent)';
+      el.parentElement.title = t('addr_title_playit');
+    } else {
+      el.textContent = localIP + ':' + port;
+      el.style.color = 'var(--text2)';
+      el.parentElement.title = t('addr_title_lan');
+    }
+  } catch {
+    el.textContent = localIP + ':' + port;
+    el.style.color = 'var(--text2)';
+  }
+}
+
+async function copyServerAddr(id, port) {
+  const el = document.getElementById('addrval-' + id);
+  if (el && el.textContent && el.textContent !== '⏳') copyText(el.textContent);
+}
+
+// ─── Диагностика подключения ──────────────────────────────────────────────────
+async function openDiag(id) {
+  // Показываем модал диагностики
+  let overlay = document.getElementById('modal-diag');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'modal-diag';
+    overlay.className = 'modal-overlay';
+    overlay.innerHTML = `
+      <div class="modal" style="width:min(560px,94vw);">
+        <div class="modal-header">
+          <span class="modal-title">${t('modal_diag_title')}</span>
+          <button class="modal-close" onclick="closeModal('modal-diag')">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="1" y1="1" x2="11" y2="11"/><line x1="11" y1="1" x2="1" y2="11"/>
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body" id="diagBody">
+          <div style="text-align:center;padding:30px;color:var(--text3);">
+            <div class="spinner-muted" style="margin:0 auto 12px;width:18px;height:18px;"></div>
+            ${t('diag_checking')}
+          </div>
+        </div>
+      </div>`;
+    overlay.addEventListener('click', e => { if (e.target === overlay) closeModal('modal-diag'); });
+    document.body.appendChild(overlay);
+  }
+  overlay.classList.add('open');
+
+  const body = document.getElementById('diagBody');
+  body.innerHTML = '<div style="text-align:center;padding:30px;color:var(--text3);"><div class="spinner-muted" style="margin:0 auto 12px;width:18px;height:18px;"></div>'+t('diag_checking')+'</div>';
+
+  try {
+    const r = await fetch(API + '/servers/' + id + '/connectivity');
+    const d = await r.json();
+
+    function row(label, ok, val, hint) {
+      const color = ok ? 'var(--accent)' : 'var(--red)';
+      const icon  = ok ? '✅' : '❌';
+      return `<div style="display:flex;align-items:flex-start;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);">
+        <div>
+          <div style="font-size:13px;font-weight:500;color:var(--text);">${icon} ${label}</div>
+          ${hint ? '<div style="font-size:11.5px;color:var(--text3);margin-top:3px;line-height:1.5;">' + hint + '</div>' : ''}
+        </div>
+        <div style="font-family:var(--mono);font-size:12px;color:${color};flex-shrink:0;margin-left:12px;">${val}</div>
+      </div>`;
+    }
+
+    const lanAddr = d.lanAddress || '—';
+    const extAddr = d.extAddress || t('diag_not_determined');
+
+    body.innerHTML = `
+      <div style="margin-bottom:16px;">
+        ${row(t('diag_port_listen'), d.portListening, d.port, d.portListening ? 'Java-сервер открыл порт' : 'Сервер не слушает порт — возможно ещё запускается')}
+        ${row(t('diag_tcp'), d.tcpReachable, d.tcpReachable ? 'да' : 'нет', d.tcpReachable ? 'Подключение к 127.0.0.1:' + d.port + ' работает' : 'Порт не отвечает — подождите пока сервер запустится')}
+        ${row(t('diag_firewall'), d.firewallOk, d.firewallOk ? 'открыт' : 'заблокирован', d.firewallMsg || (d.firewallOk ? 'Правило Foggyt добавлено' : 'Запусти Foggyt от имени Администратора чтобы добавить правило'))}
+      </div>
+
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:14px;">
+        <div style="font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);margin-bottom:10px;">${t('diag_addresses')}</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <span style="font-size:12px;color:var(--text2);">${t('diag_lan')}</span>
+          <span style="font-family:var(--mono);font-size:13px;color:var(--accent);cursor:pointer;" onclick="copyText('${lanAddr}')">${lanAddr}</span>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span style="font-size:12px;color:var(--text2);">${t('diag_internet')}</span>
+          <span style="font-family:var(--mono);font-size:13px;color:${d.extAddress ? 'var(--accent)' : 'var(--text3)'};cursor:pointer;" onclick="copyText('${extAddr}')">${extAddr}</span>
+        </div>
+      </div>
+
+      <div class="warn-banner" style="margin-top:14px;">
+        <svg class="warn-banner-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M8 2L14.5 13H1.5L8 2Z"/>
+          <line x1="8" y1="6.5" x2="8" y2="10"/>
+          <circle cx="8" cy="11.5" r="0.6" fill="currentColor" stroke="none"/>
+        </svg>
+        <div>
+          <div class="warn-banner-title">'+t('diag_warn_title')+'</div>
+          ${t('diag_tip1')}<br>${t('diag_tip2').replace('{port}',d.port).replace('{ip}',d.localIp)}<br>${t('diag_tip3')}
+        </div>
+      </div>`;
+  } catch (e) {
+    body.innerHTML = '<div style="padding:20px;color:var(--red);font-size:13px;">'+t('diag_error')+': ' + esc(e.message) + '</div>';
+  }
+}
+
+// ─── Create ───────────────────────────────────────────────────────────────────
+async function createServer() {
+  const btn = document.getElementById('createBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> '+t('progress_creating');
+  const ram  = parseInt(document.getElementById('cfg_ram').value);
+  const core = document.querySelector('input[name="core"]:checked')?.value || 'paper';
+  const diff = document.querySelector('input[name="diff"]:checked')?.value || 'normal';
+  const cfg = {
+    name:          document.getElementById('cfg_name').value || t('default_server_name'),
+    motd:          document.getElementById('cfg_motd').value,
+    port:          parseInt(document.getElementById('cfg_port').value) || 25565,
+    core, version: document.getElementById('cfg_version').value,
+    ram:           ram + 'G',
+    maxPlayers:    parseInt(document.getElementById('cfg_maxPlayers').value) || 20,
+    difficulty:    diff,
+    onlineMode:    !document.getElementById('tog_offline').classList.contains('on'),
+    pvp:           document.getElementById('tog_pvp').classList.contains('on'),
+    whitelist:     document.getElementById('tog_whitelist').classList.contains('on') ? document.getElementById('cfg_whitelist').value : '',
+    seed:            document.getElementById('cfg_seed').value,
+    dayNight:        document.getElementById('tog_daynight').classList.contains('on'),
+    weather:         document.getElementById('tog_weather').classList.contains('on'),
+    keepInventory:   document.getElementById('tog_keepinv').classList.contains('on'),
+    spawnProtection: document.getElementById('tog_spawnprot').classList.contains('on'),
+    spawnMonsters:   document.getElementById('tog_spawnmonsters').classList.contains('on'),
+    spawnAnimals:    document.getElementById('tog_spawnanimals').classList.contains('on'),
+    mobGriefing:     document.getElementById('tog_mobgriefing').classList.contains('on'),
+    allowNether:     document.getElementById('tog_nether').classList.contains('on'),
+  };
+  const prog = document.getElementById('createProgress');
+  const msg  = document.getElementById('progressMsg');
+  const fill = document.getElementById('progressFill');
+  prog.style.display = 'block';
+  fill.style.background = 'var(--accent)';
+  try {
+    const resp = await fetch(API + '/servers', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(cfg) });
+    const reader = resp.body.getReader();
+    const dec    = new TextDecoder();
+    let buf = '';
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split('\n'); buf = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        try {
+          const ev = JSON.parse(line.slice(6));
+          if (ev.type === 'progress') { fill.style.width = ev.percent + '%'; msg.textContent = ev.message; }
+          else if (ev.type === 'status') { fill.style.width = Math.min(parseInt(fill.style.width||0)+15,90)+'%'; msg.textContent = ev.message; }
+          else if (ev.type === 'done')  { fill.style.width = '100%'; msg.textContent = ev.message; toast('ok', ev.message); setTimeout(() => { prog.style.display='none'; showPage('servers'); }, 1500); }
+          else if (ev.type === 'error') { fill.style.background='var(--red)'; msg.textContent = ev.message; toast('err', ev.message); }
+        } catch {}
+      }
+    }
+  } catch { toast('err', 'Нет соединения с backend. Запустите npm start'); prog.style.display = 'none'; }
+  btn.disabled = false;
+  btn.textContent = t('btn_create_server');
+}
+
+// ─── Actions ──────────────────────────────────────────────────────────────────
+async function action(id, act) {
+  try {
+    const r = await fetch(API + '/servers/' + id + '/action', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ action: act }) });
+    const d = await r.json();
+    toast(d.success ? 'ok' : 'err', d.message);
+    setTimeout(loadServers, 600);
+  } catch { toast('err', t('toast_no_connection')); }
+}
+
+async function openFolder(id) {
+  try { const r = await fetch(API+'/servers/'+id+'/open-folder',{method:'POST'}); const d=await r.json(); toast('ok',d.path||'Папка открыта'); }
+  catch { toast('err','Ошибка'); }
+}
+
+// ─── Logs page ────────────────────────────────────────────────────────────────
+async function initLogsPage() {
+  const sel = document.getElementById('logsServerSelect');
+  try {
+    const r = await fetch(API + '/servers');
+    const servers = await r.json();
+    sel.innerHTML = '<option value="">'+t('select_server')+'</option>'
+      + servers.map(s => '<option value="' + s.id + '">' + esc(s.name) + '</option>').join('');
+    if (activeId) { sel.value = activeId; refreshLogs(); }
+  } catch {}
+}
+
+function switchLogsServer() {
+  const sel = document.getElementById('logsServerSelect');
+  activeId = sel.value || null;
+  document.getElementById('logsContent').textContent = activeId ? '// ...' : t('logs_select_server');
+  if (activeId) refreshLogs();
+}
+
+async function refreshLogs() {
+  if (!activeId) return;
+  try {
+    const r = await fetch(API + '/servers/' + activeId + '/logs');
+    const d = await r.json();
+    const el  = document.getElementById('logsContent');
+    const err = document.getElementById('logsJavaError');
+    if (d.javaError) { err.style.display = 'block'; err.textContent = d.javaError; }
+    else              { err.style.display = 'none'; }
+    const lines = (d.logs||'').split('\n').map(l => {
+      if (l.includes('WARN'))  return '<span class="log-warn">'  + esc(l) + '</span>';
+      if (l.includes('ERROR')||l.includes('FATAL')||l.includes('UnsupportedClass')) return '<span class="log-error">'+esc(l)+'</span>';
+      if (l.includes('Done')||l.includes('Started')) return '<span class="log-ok">'+esc(l)+'</span>';
+      return esc(l);
+    });
+    el.innerHTML = lines.join('\n');
+    el.scrollTop = el.scrollHeight;
+  } catch {}
+}
+
+async function sendCmd() {
+  const inp = document.getElementById('cmdInput');
+  const cmd = inp.value.trim();
+  if (!cmd || !activeId) return;
+  inp.value = '';
+  try {
+    const r = await fetch(API+'/servers/'+activeId+'/command', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({command:cmd}) });
+    const d = await r.json();
+    toast(d.success ? 'ok' : 'err', d.success ? t('toast_cmd_sent') : d.output);
+    if (d.success) setTimeout(refreshLogs, 600);
+  } catch { toast('err','Ошибка'); }
+}
+
+// ─── Backups ──────────────────────────────────────────────────────────────────
+async function openBackups(id) {
+  activeId = id;
+  document.getElementById('modal-backups').classList.add('open');
+  await loadBackups();
+}
+
+async function loadBackups() {
+  try {
+    const r = await fetch(API+'/servers/'+activeId+'/backups');
+    const d = await r.json();
+    const el = document.getElementById('backupsList');
+    if (!d.backups?.length) { el.innerHTML='<div style="text-align:center;padding:24px;color:var(--text3);font-size:13px;">'+t('backup_no_backups')+'</div>'; return; }
+    el.innerHTML = [...d.backups].reverse().map(b => `
+      <div class="backup-item">
+        <div>
+          <div class="backup-date">${new Date(b.createdAt).toLocaleString('ru')}</div>
+          <div class="backup-size">${fmtBytes(b.sizeBytes)} · ${b.id.slice(-8)}</div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="restore('${b.id}')">${t('backup_restore_btn')}</button>
+      </div>`).join('');
+  } catch {}
+}
+
+async function createBackup() {
+  toast('inf', t('backup_creating'));
+  try {
+    const r = await fetch(API+'/servers/'+activeId+'/backup',{method:'POST'});
+    const d = await r.json();
+    toast(d.success?'ok':'err', d.success?t('backup_created'):d.message);
+    if (d.success) loadBackups();
+  } catch { toast('err','Ошибка'); }
+}
+
+async function restore(backupId) {
+  const ok = await appConfirm({ title: t('backup_restore_confirm_title'), body: t('backup_restore_confirm_body'), okText: t('backup_restore_btn'), type: 'warn' });
+  if (!ok) return;
+  toast('inf','Восстановление...');
+  try {
+    const r = await fetch(API+'/servers/'+activeId+'/restore/'+backupId,{method:'POST'});
+    const d = await r.json();
+    toast(d.success?'ok':'err', d.message);
+    // [4] После восстановления — только закрываем модал, НЕ запускаем сервер
+    if (d.success) { closeModal('modal-backups'); setTimeout(loadServers, 500); }
+  } catch { toast('err','Ошибка'); }
+}
+
+// ─── Modal ────────────────────────────────────────────────────────────────────
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) closeModal(el.id); });
+});
+
+// ─── Toggles ──────────────────────────────────────────────────────────────────
+function toggleSwitch(el) {
+  el.classList.toggle('on');
+  if (el.id === 'tog_whitelist')
+    document.getElementById('whitelistSection').style.display = el.classList.contains('on') ? 'block' : 'none';
+}
+
+// ─── RAM slider ───────────────────────────────────────────────────────────────
+(function() {
+  const input = document.getElementById('cfg_ram');
+  const fill  = document.getElementById('ramFill');
+  const thumb = document.getElementById('ramThumb');
+  const valEl = document.getElementById('ramVal');
+  function update() {
+    const min=parseInt(input.min),max=parseInt(input.max),val=parseInt(input.value);
+    const pct=(val-min)/(max-min)*100;
+    fill.style.width=pct+'%'; thumb.style.left=pct+'%'; valEl.textContent=val;
+  }
+  input.addEventListener('input', update); update();
+  let dragging=false;
+  thumb.addEventListener('mousedown', e=>{dragging=true;e.preventDefault();});
+  document.addEventListener('mousemove', e=>{
+    if(!dragging)return;
+    const rect=document.getElementById('ramTrack').getBoundingClientRect();
+    const pct=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));
+    const min=parseInt(input.min),max=parseInt(input.max);
+    input.value=Math.round(min+pct*(max-min)); update();
+  });
+  document.addEventListener('mouseup',()=>{dragging=false;});
+})();
+
+// ─── Utils ────────────────────────────────────────────────────────────────────
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmtBytes(b) { if(!b)return'—'; if(b<1048576)return(b/1024).toFixed(1)+' KB'; return(b/1048576).toFixed(1)+' MB'; }
+function copyText(txt) { navigator.clipboard.writeText(txt).then(()=>toast('ok', t('toast_copied')+txt)); }
+function copyIP() { const ip=document.getElementById('ipDisplay').textContent; if(ip&&ip!=='—')copyText(ip); }
+function toast(type, msg) {
+  const el=document.createElement('div');
+  el.className='toast '+type;
+  el.innerHTML='<div class="toast-indicator"></div><span>'+esc(msg)+'</span>';
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(()=>el.remove(),4000);
+}
+
+// ─── Players ──────────────────────────────────────────────────────────────────
+async function openPlayers(id) {
+  activeId = id;
+  document.getElementById('modal-players').classList.add('open');
+  await loadPlayers();
+}
+
+const ITEM_NAMES_RU = {
+  air:'',stone:'Камень',grass_block:'Блок травы',dirt:'Земля',cobblestone:'Булыжник',
+  oak_planks:'Дубовые доски',oak_log:'Ствол дуба',sand:'Песок',gravel:'Гравий',
+  iron_ore:'Железная руда',coal_ore:'Угольная руда',gold_ore:'Золотая руда',
+  diamond_ore:'Алмазная руда',iron_ingot:'Железный слиток',gold_ingot:'Золотой слиток',
+  diamond:'Алмаз',coal:'Уголь',emerald:'Изумруд',stick:'Палка',
+  wooden_sword:'Деревянный меч',stone_sword:'Каменный меч',iron_sword:'Железный меч',
+  golden_sword:'Золотой меч',diamond_sword:'Алмазный меч',netherite_sword:'Незеритовый меч',
+  bow:'Лук',arrow:'Стрела',shield:'Щит',
+  wooden_pickaxe:'Деревянная кирка',stone_pickaxe:'Каменная кирка',
+  iron_pickaxe:'Железная кирка',diamond_pickaxe:'Алмазная кирка',netherite_pickaxe:'Незеритовая кирка',
+  wooden_axe:'Деревянный топор',iron_axe:'Железный топор',diamond_axe:'Алмазный топор',
+  wooden_shovel:'Деревянная лопата',iron_shovel:'Железная лопата',
+  bread:'Хлеб',apple:'Яблоко',cooked_beef:'Жареная говядина',cooked_chicken:'Жареная курица',
+  cooked_porkchop:'Жареная свинина',beef:'Сырая говядина',chicken:'Сырая курица',
+  porkchop:'Сырая свинина',carrot:'Морковь',potato:'Картофель',baked_potato:'Запечённый картофель',
+  milk_bucket:'Ведро молока',water_bucket:'Ведро воды',lava_bucket:'Ведро лавы',bucket:'Ведро',
+  ender_pearl:'Жемчуг эндера',blaze_rod:'Жезл бласта',book:'Книга',compass:'Компас',
+  torch:'Факел',crafting_table:'Верстак',furnace:'Печь',chest:'Сундук',
+  iron_chestplate:'Железный нагрудник',diamond_chestplate:'Алмазный нагрудник',
+  iron_helmet:'Железный шлем',diamond_helmet:'Алмазный шлем',
+  iron_leggings:'Железные поножи',diamond_leggings:'Алмазные поножи',
+  iron_boots:'Железные ботинки',diamond_boots:'Алмазные ботинки',
+  netherite_chestplate:'Незеритовый нагрудник',netherite_helmet:'Незеритовый шлем',
+  netherite_leggings:'Незеритовые поножи',netherite_boots:'Незеритовые ботинки',
+  golden_apple:'Золотое яблоко',totem_of_undying:'Тотем бессмертия',
+  trident:'Трезубец',crossbow:'Арбалет',elytra:'Элитры',
+};
+const ITEM_NAMES_EN = {
+  air:'',stone:'Stone',grass_block:'Grass Block',dirt:'Dirt',cobblestone:'Cobblestone',
+  oak_planks:'Oak Planks',oak_log:'Oak Log',sand:'Sand',gravel:'Gravel',
+  iron_ore:'Iron Ore',coal_ore:'Coal Ore',gold_ore:'Gold Ore',diamond_ore:'Diamond Ore',
+  iron_ingot:'Iron Ingot',gold_ingot:'Gold Ingot',diamond:'Diamond',coal:'Coal',
+  emerald:'Emerald',stick:'Stick',wooden_sword:'Wooden Sword',stone_sword:'Stone Sword',
+  iron_sword:'Iron Sword',golden_sword:'Golden Sword',diamond_sword:'Diamond Sword',
+  netherite_sword:'Netherite Sword',bow:'Bow',arrow:'Arrow',shield:'Shield',
+  wooden_pickaxe:'Wooden Pickaxe',stone_pickaxe:'Stone Pickaxe',iron_pickaxe:'Iron Pickaxe',
+  diamond_pickaxe:'Diamond Pickaxe',netherite_pickaxe:'Netherite Pickaxe',
+  wooden_axe:'Wooden Axe',iron_axe:'Iron Axe',diamond_axe:'Diamond Axe',
+  wooden_shovel:'Wooden Shovel',iron_shovel:'Iron Shovel',bread:'Bread',apple:'Apple',
+  cooked_beef:'Cooked Beef',cooked_chicken:'Cooked Chicken',cooked_porkchop:'Cooked Porkchop',
+  beef:'Raw Beef',chicken:'Raw Chicken',porkchop:'Raw Porkchop',carrot:'Carrot',
+  potato:'Potato',baked_potato:'Baked Potato',milk_bucket:'Milk Bucket',
+  water_bucket:'Water Bucket',lava_bucket:'Lava Bucket',bucket:'Bucket',
+  ender_pearl:'Ender Pearl',blaze_rod:'Blaze Rod',book:'Book',compass:'Compass',
+  torch:'Torch',crafting_table:'Crafting Table',furnace:'Furnace',chest:'Chest',
+  iron_chestplate:'Iron Chestplate',diamond_chestplate:'Diamond Chestplate',
+  iron_helmet:'Iron Helmet',diamond_helmet:'Diamond Helmet',
+  iron_leggings:'Iron Leggings',diamond_leggings:'Diamond Leggings',
+  iron_boots:'Iron Boots',diamond_boots:'Diamond Boots',
+  netherite_chestplate:'Netherite Chestplate',netherite_helmet:'Netherite Helmet',
+  netherite_leggings:'Netherite Leggings',netherite_boots:'Netherite Boots',
+  golden_apple:'Golden Apple',totem_of_undying:'Totem of Undying',
+  trident:'Trident',crossbow:'Crossbow',elytra:'Elytra',
+};
+function itemName(id) {
+  const names = CURRENT_LANG === 'en' ? ITEM_NAMES_EN : ITEM_NAMES_RU;
+  return names[id] || id.replace(/_/g,' ');
+}
+
+// [1] FIX: аватары — mc-heads.net работает со всеми UUID включая пиратские аккаунты
+function avatarUrl(uuid) {
+  return 'https://mc-heads.net/avatar/' + uuid.replace(/-/g,'') + '/40';
+}
+
+// [2] FIX: иконки предметов — mc-heads.net/item + fallback на minecraft.wiki
+function itemIconUrl(id) {
+  return 'https://mc-heads.net/item/' + id;
+}
+function itemIconFallback(id) {
+  const name = id.split('_').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join('_');
+  return 'https://minecraft.wiki/images/Invicon_' + name + '.png';
+}
+
+function buildInventoryDOM(inventory, targetEl) {
+  var slots = new Array(36).fill(null);
+  inventory.forEach(function(item) { if(item.slot>=0&&item.slot<=35) slots[item.slot]=item; });
+
+  var hotbar = document.createElement('div'); hotbar.className='inv-grid';
+  var lbl    = document.createElement('div');
+  lbl.style.cssText='font-size:10px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);margin:8px 0 4px;';
+  lbl.textContent=t('players_inventory');
+  var main = document.createElement('div'); main.className='inv-grid';
+
+  for (var i=0; i<36; i++) {
+    var container = i<9 ? hotbar : main;
+    var item = slots[i];
+    var slotDiv = document.createElement('div');
+    if (item && item.id && item.id !== 'air') {
+      slotDiv.className='inv-slot has-item';
+      var name = itemName(item.id);
+      var img  = document.createElement('img');
+      img.alt  = '';
+      img.style.cssText='width:80%;height:80%;object-fit:contain;image-rendering:pixelated;';
+      // [2] Двухуровневый fallback
+      (function(itemId, shortLabel) {
+        img.src = itemIconUrl(itemId);
+        var tries = 0;
+        img.onerror = function() {
+          tries++;
+          if (tries === 1) {
+            this.src = itemIconFallback(itemId);
+          } else {
+            var s = document.createElement('span');
+            s.textContent = shortLabel;
+            s.style.cssText='font-size:7px;color:var(--text3);text-align:center;word-break:break-all;padding:1px;line-height:1.2;';
+            this.replaceWith(s);
+          }
+        };
+      })(item.id, item.id.slice(0,4));
+      slotDiv.appendChild(img);
+      if (item.count>1) {
+        var cnt=document.createElement('span'); cnt.className='inv-slot-count'; cnt.textContent=item.count;
+        slotDiv.appendChild(cnt);
+      }
+      var tip=document.createElement('span'); tip.className='inv-slot-tip';
+      tip.textContent=name+(item.count>1?' x'+item.count:'');
+      slotDiv.appendChild(tip);
+    } else {
+      slotDiv.className='inv-slot';
+    }
+    container.appendChild(slotDiv);
+  }
+  targetEl.appendChild(hotbar);
+  targetEl.appendChild(lbl);
+  targetEl.appendChild(main);
+}
+
+// Строим DOM карточки игрока (используется при первой загрузке и при обновлении)
+function buildPlayerCard(p, serverId) {
+  var hpPct   = Math.round(Math.min(p.health / p.maxHealth, 1) * 100);
+  var foodPct = Math.round(Math.min(p.food / 20, 1) * 100);
+  var xpPct   = p.xpProgress;
+
+  var card = document.createElement('div');
+  card.className = 'player-card';
+  card.id = 'pcard-' + p.uuid.replace(/-/g,'');
+
+  // Аватар
+  var avatarDiv = document.createElement('div'); avatarDiv.className = 'player-avatar';
+  var avatarImg = document.createElement('img');
+  avatarImg.alt = p.name;
+  avatarImg.src = avatarUrl(p.uuid);
+  avatarImg.onerror = function() { this.onerror = null; this.src = 'https://mc-heads.net/avatar/steve/40'; };
+  avatarDiv.appendChild(avatarImg);
+
+  // Заголовок карточки
+  var header = document.createElement('div'); header.className = 'player-header';
+  header.appendChild(avatarDiv);
+
+  var GAME_MODES_I18N = { 'Выживание': t('gm_survival'), 'Творчество': t('gm_creative'), 'Приключение': t('gm_adventure'), 'Наблюдение': t('gm_spectator') };
+  var info = document.createElement('div'); info.style.cssText = 'flex:1;min-width:0;';
+  info.innerHTML = '<div class="player-name">' + esc(p.name) + '</div>'
+    + '<div class="player-meta">'
+      + (p.online ? '<span class="online-badge"><span class="online-badge-dot"></span>'+t('players_online')+'</span> &middot; ' : '<span style="color:var(--text3);">'+t('players_offline')+'</span> &middot; ')
+      + esc(GAME_MODES_I18N[p.gameMode] || p.gameMode) + (p.score ? ' &middot; ' + p.score + ' ' + t('players_score') : '')
+    + '</div>';
+  header.appendChild(info);
+
+  var lvlBadge = document.createElement('div');
+  lvlBadge.style.cssText = 'font-family:var(--mono);font-size:12px;color:var(--accent);margin-right:6px;';
+  lvlBadge.textContent = t('players_level') + ' ' + p.xpLevel;
+  header.appendChild(lvlBadge);
+
+  // Кнопка обновления
+  var refreshBtn = document.createElement('button');
+  refreshBtn.className = 'player-refresh-btn';
+  refreshBtn.title = t('players_refresh_tip');
+  refreshBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13.5 8A5.5 5.5 0 1 1 10 3.07"/><polyline points="10,1 10,4 13,4"/></svg>';
+  (function(uuid, sid) {
+    refreshBtn.onclick = function() { refreshPlayerCard(uuid, sid, this); };
+  })(p.uuid, serverId);
+  header.appendChild(refreshBtn);
+
+  card.appendChild(header);
+
+  // Статистика
+  var stats = document.createElement('div'); stats.className = 'player-stats';
+  stats.innerHTML =
+    '<div class="stat-bar-row">'
+      + '<div class="stat-bar-label"><span>'+t('players_health')+'</span><span class="stat-bar-val">' + p.health + ' / ' + p.maxHealth + '</span></div>'
+      + '<div class="stat-bar-track"><div class="stat-bar-fill fill-health" style="width:' + hpPct + '%"></div></div>'
+    + '</div>'
+    + '<div class="stat-bar-row">'
+      + '<div class="stat-bar-label"><span>'+t('players_hunger')+'</span><span class="stat-bar-val">' + p.food + ' / 20</span></div>'
+      + '<div class="stat-bar-track"><div class="stat-bar-fill fill-food" style="width:' + foodPct + '%"></div></div>'
+    + '</div>'
+    + '<div class="stat-bar-row" style="grid-column:1/-1;">'
+      + '<div class="stat-bar-label"><span>'+t('players_xp')+' &middot; '+t('players_level')+' ' + p.xpLevel + '</span><span class="stat-bar-val">' + xpPct + '%</span></div>'
+      + '<div class="stat-bar-track"><div class="stat-bar-fill fill-xp" style="width:' + xpPct + '%"></div></div>'
+    + '</div>';
+  card.appendChild(stats);
+
+  // Инвентарь
+  var invTitle = document.createElement('div'); invTitle.className = 'player-inv-title'; invTitle.textContent = t('players_hotbar');
+  card.appendChild(invTitle);
+  var invWrap = document.createElement('div');
+  buildInventoryDOM(p.inventory, invWrap);
+  card.appendChild(invWrap);
+
+  return card;
+}
+
+// Обновляем одну карточку игрока по кнопке
+async function refreshPlayerCard(uuid, serverId, btn) {
+  btn.classList.add('spinning');
+  btn.disabled = true;
+
+  try {
+    const cleanUuid = uuid.replace(/-/g,'');
+    const r = await fetch(API + '/servers/' + serverId + '/players/' + cleanUuid);
+    const d = await r.json();
+
+    if (!d.success || !d.player) {
+      toast('err', 'Не удалось обновить: ' + (d.message || 'неизвестная ошибка'));
+      return;
+    }
+
+    // Заменяем старую карточку новой
+    const oldCard = document.getElementById('pcard-' + cleanUuid);
+    if (oldCard) {
+      const newCard = buildPlayerCard(d.player, serverId);
+      oldCard.replaceWith(newCard);
+      // Небольшая анимация появления
+      newCard.style.opacity = '0';
+      requestAnimationFrame(() => {
+        newCard.style.transition = 'opacity 0.2s ease';
+        newCard.style.opacity = '1';
+      });
+      toast('ok', d.player.name + ' — ' + t('players_updated'));
+    }
+  } catch(e) {
+    toast('err', 'Ошибка: ' + e.message);
+  } finally {
+    // Если карточка заменена — btn уже не существует, но finally всё равно выполнится
+    try { btn.classList.remove('spinning'); btn.disabled = false; } catch {}
+  }
+}
+
+async function loadPlayers() {
+  var el = document.getElementById('playersList');
+
+  el.innerHTML = '<div style="text-align:center;padding:30px;color:var(--text3);font-size:13px;">'
+    + '<div class="spinner-muted" style="margin:0 auto 12px;width:18px;height:18px;"></div>'+t('players_loading')+'</div>';
+
+  try {
+    var r = await fetch(API + '/servers/' + activeId + '/players');
+    var d = await r.json();
+    if (!d.players||d.players.length===0) {
+      el.innerHTML='<div style="text-align:center;padding:40px;color:var(--text3);font-size:13px;">'
+        +t('players_none')+'<br><span style="font-size:12px;margin-top:4px;display:block;">'+t('players_none_sub')+'</span></div>';
+      return;
+    }
+    el.innerHTML = '';
+
+    // Подсказка что данные могут быть не актуальны пока сервер работает
+    try {
+      var sr = await fetch(API + '/servers/' + activeId);
+      var sd = await sr.json();
+      if (sd.server && (sd.server.status === 'running' || sd.server.status === 'starting')) {
+        var hint = document.createElement('div');
+        hint.className = 'warn-banner';
+        hint.style.marginBottom = '12px';
+        hint.innerHTML = '<svg class="warn-banner-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2L14.5 13H1.5L8 2Z"/><line x1="8" y1="6.5" x2="8" y2="10"/><circle cx="8" cy="11.5" r="0.6" fill="currentColor" stroke="none"/></svg>'
+          + '<div><div class="warn-banner-title">'+t('players_running_warn_title')+'</div>'+t('players_running_warn_body')+'</div>';
+        el.appendChild(hint);
+      }
+    } catch {}
+
+    d.players.forEach(function(p) {
+      el.appendChild(buildPlayerCard(p, activeId));
+    });
+  } catch { el.innerHTML='<div style="text-align:center;padding:30px;color:var(--red);font-size:13px;">'+t('players_error')+'</div>'; }
+}
+
+// ─── Edit server ──────────────────────────────────────────────────────────────
+let editServerId = null;
+
+async function openEdit(id) {
+  editServerId = id;
+
+  try {
+    const r  = await fetch(API + '/servers/' + id);
+    const d  = await r.json();
+    const sv = d.server;
+    if (!sv) { toast('err', 'Не удалось загрузить данные сервера'); return; }
+
+    const cfg = sv.config || {};
+
+    // Заполняем поля
+    document.getElementById('editModalTitle').textContent = t('modal_edit_title') + ' — ' + sv.name;
+    document.getElementById('edit_name').value       = sv.name || '';
+    document.getElementById('edit_motd').value       = cfg.motd || '';
+    document.getElementById('edit_maxPlayers').value = cfg.maxPlayers || 20;
+    document.getElementById('edit_ram').value        = cfg.ram || '2G';
+
+    // Сложность
+    const diff = cfg.difficulty || 'normal';
+    const diffEl = document.querySelector('input[name="edit_diff"][value="' + diff + '"]');
+    if (diffEl) diffEl.checked = true;
+
+    // Тогглы
+    function setTog(id, val) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (val) el.classList.add('on'); else el.classList.remove('on');
+    }
+    setTog('etog_offline',      !cfg.onlineMode);
+    setTog('etog_pvp',          cfg.pvp !== false);
+    setTog('etog_whitelist',    !!cfg.whitelist);
+    setTog('etog_daynight',     cfg.dayNight !== false);
+    setTog('etog_weather',      cfg.weather !== false);
+    setTog('etog_keepinv',      !!cfg.keepInventory);
+    setTog('etog_spawnprot',    cfg.spawnProtection !== false);
+    setTog('etog_spawnmonsters',cfg.spawnMonsters !== false);
+    setTog('etog_spawnanimals', cfg.spawnAnimals !== false);
+    setTog('etog_mobgriefing',  cfg.mobGriefing !== false);
+    setTog('etog_nether',       cfg.allowNether !== false);
+
+    // Белый список
+    document.getElementById('edit_whitelist').value = cfg.whitelist || '';
+    document.getElementById('editWhitelistSection').style.display =
+      cfg.whitelist ? 'block' : 'none';
+
+    // Показываем предупреждение если сервер запущен
+    document.getElementById('editRunningWarn').style.display =
+      (sv.status === 'running' || sv.status === 'starting') ? 'block' : 'none';
+
+    // Слушатель тоггла белого списка
+    const wlTog = document.getElementById('etog_whitelist');
+    wlTog.onclick = function() {
+      toggleSwitch(this);
+      document.getElementById('editWhitelistSection').style.display =
+        this.classList.contains('on') ? 'block' : 'none';
+    };
+
+    document.getElementById('modal-edit').classList.add('open');
+  } catch(e) {
+    toast('err', 'Ошибка: ' + e.message);
+  }
+}
+
+async function saveEdit() {
+  if (!editServerId) return;
+  const btn = document.getElementById('editSaveBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> '+t('edit_saving');
+
+  const diff = document.querySelector('input[name="edit_diff"]:checked')?.value || 'normal';
+  const isWl = document.getElementById('etog_whitelist').classList.contains('on');
+
+  function getTog(id) { return document.getElementById(id).classList.contains('on'); }
+
+  const patch = {
+    name:            document.getElementById('edit_name').value.trim() || t('default_server_name'),
+    motd:            document.getElementById('edit_motd').value.trim(),
+    maxPlayers:      parseInt(document.getElementById('edit_maxPlayers').value) || 20,
+    ram:             document.getElementById('edit_ram').value,
+    difficulty:      diff,
+    onlineMode:      !getTog('etog_offline'),
+    pvp:             getTog('etog_pvp'),
+    whitelist:       isWl ? document.getElementById('edit_whitelist').value : '',
+    dayNight:        getTog('etog_daynight'),
+    weather:         getTog('etog_weather'),
+    keepInventory:   getTog('etog_keepinv'),
+    spawnProtection: getTog('etog_spawnprot'),
+    spawnMonsters:   getTog('etog_spawnmonsters'),
+    spawnAnimals:    getTog('etog_spawnanimals'),
+    mobGriefing:     getTog('etog_mobgriefing'),
+    allowNether:     getTog('etog_nether'),
+  };
+
+  try {
+    const r = await fetch(API + '/servers/' + editServerId + '/edit', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify(patch),
+    });
+    const d = await r.json();
+    if (d.success) {
+      toast('ok', d.message);
+      closeModal('modal-edit');
+      loadServers();
+    } else {
+      toast('err', d.message || 'Ошибка сохранения');
+    }
+  } catch(e) {
+    toast('err', 'Ошибка: ' + e.message);
+  }
+
+  btn.disabled = false;
+  btn.textContent = t('edit_save');
+}
+
+
+async function loadDeletePage() {
+  const el = document.getElementById('deleteList');
+  try {
+    const r=await fetch(API+'/servers'); const servers=await r.json();
+    if (!servers.length) { el.innerHTML='<div style="text-align:center;padding:60px;color:var(--text3);font-size:13px;">'+t('empty_no_delete')+'</div>'; return; }
+    el.innerHTML='';
+    servers.forEach(function(s) {
+      const st=s.status||'not_found';
+      const row=document.createElement('div'); row.className='delete-row';
+      const info=document.createElement('div');
+      info.innerHTML='<div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:3px;">'+esc(s.name)+'</div>'
+        +'<div style="font-size:12px;color:var(--text3);font-family:var(--mono);">'+esc((s.config&&s.config.core)||'')+' &middot; '+esc((s.config&&s.config.version)||'')
+        +' &middot; <span class="status-chip '+st+'" style="padding:1px 7px;font-size:10px;">'+(STATUS_LABEL()[st]||st)+'</span></div>';
+      const btn=document.createElement('button'); btn.className='btn btn-danger btn-sm';
+      btn.innerHTML='<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="2,4 14,4"/><path d="M5 4V2.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 .5.5V4"/><rect x="3" y="4" width="10" height="10" rx="1"/><line x1="6.5" y1="7" x2="6.5" y2="11"/><line x1="9.5" y1="7" x2="9.5" y2="11"/></svg> '+t('delete_btn');
+      (function(sid,sname){btn.onclick=function(){delFromPage(sid,sname);};})(s.id,s.name);
+      row.appendChild(info); row.appendChild(btn); el.appendChild(row);
+    });
+  } catch { el.innerHTML='<div style="text-align:center;padding:40px;color:var(--text3);">'+t('delete_loading')+'</div>'; }
+}
+
+async function delFromPage(id, name) {
+  const ok = await appConfirm({ title: t('delete_confirm_title') + ' "' + name + '"?', body: t('delete_confirm_body'), okText: t('delete_btn'), type: 'danger' });
+  if (!ok) return;
+  await action(id,'delete');
+  await loadDeletePage();
+}
+
+// ─── Tunnel ───────────────────────────────────────────────────────────────────
+let tunnelPollInterval=null;
+
+async function initTunnelPage() {
+  clearInterval(tunnelPollInterval);
+  await refreshTunnelStatus();
+  tunnelPollInterval=setInterval(refreshTunnelStatus,3000);
+}
+
+async function refreshTunnelStatus() {
+  try { const r=await fetch(API+'/playit/status'); const d=await r.json(); renderTunnelStatus(d); } catch {}
+}
+
+function renderTunnelStatus(d) {
+  const icon    = document.getElementById('tunnelStatusIcon');
+  const text    = document.getElementById('tunnelStatusText');
+  const sub     = document.getElementById('tunnelStatusSub');
+  const badge   = document.getElementById('tunnelAddrBadge');
+  const claim   = document.getElementById('claimSection');
+  const actions = document.getElementById('tunnelActions');
+  const logs    = document.getElementById('tunnelLogs');
+
+  // Логи с подсветкой claim URL
+  if (d.logs && d.logs.length > 0) {
+    const logsArr = Array.isArray(d.logs) ? d.logs : [d.logs];
+    const lines = logsArr.map(l => {
+      if (l.includes('CLAIM URL') || l.includes('claim') || l.includes('playit.gg/claim'))
+        return '<span style="color:var(--amber);font-weight:600;">' + esc(l) + '</span>';
+      if (l.includes('═') || l.includes('══'))
+        return '<span style="color:var(--amber);opacity:0.5;">' + esc(l) + '</span>';
+      if (l.includes('активен') || l.includes('running'))
+        return '<span style="color:var(--accent);">' + esc(l) + '</span>';
+      if (l.includes('ОШИБКА') || l.includes('error') || l.includes('failed'))
+        return '<span style="color:var(--red);">' + esc(l) + '</span>';
+      return esc(l);
+    });
+    logs.innerHTML = lines.join('\n');
+    logs.scrollTop = logs.scrollHeight;
+  }
+
+  // Адрес туннеля — показываем даже когда остановлен (сохранённый)
+  if (d.tunnelAddr) {
+    badge.style.display = 'block';
+    badge.textContent   = d.tunnelAddr;
+  } else {
+    badge.style.display = 'none';
+  }
+
+  // Claim section — только когда реально нужна регистрация
+  if (d.status === 'claim') {
+    claim.style.display = 'block';
+    if (d.claimUrl) document.getElementById('claimUrlInput').value = d.claimUrl;
+  } else {
+    claim.style.display = 'none';
+  }
+
+  const cfgs = {
+    not_installed:{ color:'var(--text3)',  bg:'var(--surface3)',         border:'var(--border)',                  title:t('tunnel_not_installed'),    hint:'Нажми "Установить Playit" — скачается автоматически (~5 MB)' },
+    downloading:  { color:'var(--blue)',   bg:'rgba(96,165,250,0.1)',    border:'rgba(96,165,250,0.3)',           title:t('tunnel_downloading'),      hint:'Подождите, загрузка займёт несколько секунд' },
+    stopped:      { color:'var(--text3)',  bg:'var(--surface3)',         border:'var(--border)',                  title:t('tunnel_stopped'),       hint: d.tunnelAddr ? 'Сохранённый адрес: ' + d.tunnelAddr + '. Запусти туннель чтобы использовать.' : 'Нажми "Запустить туннель"' },
+    starting:     { color:'var(--amber)',  bg:'var(--amber-dim)',        border:'rgba(251,191,36,0.3)',           title:t('tunnel_connecting'),  hint:'Ждём claim URL в логах...' },
+    claim:        { color:'var(--amber)',  bg:'var(--amber-dim)',        border:'rgba(251,191,36,0.3)',           title:t('tunnel_claim_needed'),    hint:'Claim URL появится в логах ниже жёлтым цветом' },
+    running:      { color:'var(--accent)', bg:'var(--accent-dim)',       border:'rgba(74,222,147,0.3)',           title:t('tunnel_running'),          hint: d.tunnelAddr?'Нажми на адрес справа чтобы скопировать':'Ожидаем адрес...' },
+  };
+  const cfg = cfgs[d.status]||cfgs.stopped;
+  icon.style.background  = cfg.bg;
+  icon.style.borderColor = cfg.border;
+  icon.querySelector('svg').style.stroke = cfg.color;
+  text.textContent = cfg.title;
+  sub.textContent  = cfg.hint;
+
+  // Кнопки
+  actions.innerHTML='';
+  if (!d.installed||d.status==='not_installed') {
+    const btn=document.createElement('button'); btn.className='btn btn-primary'; btn.textContent='Установить Playit'; btn.onclick=downloadPlayitUI; actions.appendChild(btn);
+  } else if (d.status==='downloading') {
+    const btn=document.createElement('button'); btn.className='btn btn-secondary'; btn.disabled=true;
+    btn.innerHTML='<div class="spinner" style="border-color:rgba(0,0,0,.2);border-top-color:#000;"></div> '+t('loading'); actions.appendChild(btn);
+  } else if (d.status==='stopped') {
+    const btn=document.createElement('button'); btn.className='btn btn-primary';
+    btn.innerHTML='<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path d="M2 1.5 L10.5 6 L2 10.5Z"/></svg> '+t('tunnel_start_btn');
+    btn.onclick=startTunnel; actions.appendChild(btn);
+  } else {
+    const btn=document.createElement('button'); btn.className='btn btn-secondary';
+    btn.innerHTML='<svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><rect x="1" y="1" width="8" height="8" rx="1.5"/></svg> '+t('tunnel_stop_btn');
+    btn.onclick=stopTunnel; actions.appendChild(btn);
+  }
+}
+
+async function downloadPlayitUI() {
+  clearInterval(tunnelPollInterval);
+  const prog=document.getElementById('tunnelDownloadProgress');
+  const msg=document.getElementById('tunnelProgressMsg');
+  const pct=document.getElementById('tunnelProgressPct');
+  const fill=document.getElementById('tunnelProgressFill');
+  const sub=document.getElementById('tunnelProgressSub');
+  fill.style.background='var(--accent)'; fill.style.width='0%'; fill.style.animation='none';
+  msg.textContent=t('tunnel_fetching_info'); pct.textContent=''; sub.textContent=t('tunnel_connecting_github');
+  prog.style.display='block';
+  prog.scrollIntoView({behavior:'smooth',block:'nearest'});
+  try {
+    const resp=await fetch(API+'/playit/download',{method:'POST'});
+    const reader=resp.body.getReader(); const dec=new TextDecoder(); let buf='';
+    while(true){
+      const{done,value}=await reader.read(); if(done)break;
+      buf+=dec.decode(value,{stream:true});
+      const lines=buf.split('\n'); buf=lines.pop();
+      for(const line of lines){
+        if(!line.startsWith('data: '))continue;
+        try{
+          const ev=JSON.parse(line.slice(6));
+          if(ev.type==='progress'){
+            msg.textContent=t('tunnel_downloading');
+            if(ev.percent>=0){fill.style.width=ev.percent+'%';fill.style.animation='none';pct.textContent=ev.percent+'%';sub.textContent=ev.message;}
+            else{fill.style.width='100%';fill.style.animation='pulse-bar 1.2s ease-in-out infinite';pct.textContent='';sub.textContent=ev.message;}
+          }
+          if(ev.type==='status'){msg.textContent=ev.message;sub.textContent='';}
+          if(ev.type==='done'){fill.style.width='100%';fill.style.animation='none';pct.textContent='100%';msg.textContent=ev.message;sub.textContent='';toast('ok','Playit установлен!');setTimeout(()=>{prog.style.display='none';},2000);}
+          if(ev.type==='error'){fill.style.background='var(--red)';fill.style.animation='none';pct.textContent='';msg.textContent=ev.message;sub.textContent='';toast('err',ev.message);}
+        }catch{}
+      }
+    }
+  } catch(e){fill.style.background='var(--red)';msg.textContent='Ошибка соединения';toast('err','Ошибка: '+e.message);}
+  await refreshTunnelStatus();
+  tunnelPollInterval=setInterval(refreshTunnelStatus,3000);
+}
+
+async function refreshTunnelLogs() {
+  const el=document.getElementById('tunnelLogs');
+  try {
+    const r=await fetch(API+'/playit/logs');
+    if(!r.ok){el.textContent=t('error_http')+r.status;return;}
+    const d=await r.json();
+    const arr=Array.isArray(d.raw)?d.raw:(d.logs?d.logs.split('\n'):[]);
+    if(arr.length>0&&arr.join('').trim()){
+      // [6] Подсвечиваем claim URL
+      const lines=arr.map(l=>{
+        if(l.includes('Claim URL')||l.includes('claim')||l.includes('playit.gg/claim'))
+          return '<span style="color:var(--amber);">'+esc(l)+'</span>';
+        if(l.includes('✅')||l.includes('активен'))
+          return '<span style="color:var(--accent);">'+esc(l)+'</span>';
+        if(l.includes('ОШИБКА')||l.includes('error'))
+          return '<span style="color:var(--red);">'+esc(l)+'</span>';
+        return esc(l);
+      });
+      el.innerHTML=lines.join('\n'); el.scrollTop=el.scrollHeight;
+    } else {
+      el.textContent=t('tunnel_logs_no_data')+'\n// '+t('tunnel_status_label')+': '+(d.status||'?');
+    }
+  } catch(e){el.textContent=t('tunnel_logs_error')+': '+e.message;}
+}
+
+async function startTunnel() {
+  try{const r=await fetch(API+'/playit/start',{method:'POST'});const d=await r.json();if(!d.success)toast('err',d.message);await refreshTunnelStatus();}
+  catch{toast('err','Ошибка');}
+}
+async function stopTunnel() {
+  try{await fetch(API+'/playit/stop',{method:'POST'});await refreshTunnelStatus();}
+  catch{toast('err','Ошибка');}
+}
+function toggleManualAddr() {
+  const s=document.getElementById('manualAddrSection');
+  s.style.display=s.style.display==='none'?'block':'none';
+}
+async function setManualTunnelAddr() {
+  const addr=document.getElementById('manualAddrInput').value.trim();
+  if(!addr){toast('err','Введи адрес туннеля');return;}
+  try{
+    const r=await fetch(API+'/playit/set-address',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:addr})});
+    const d=await r.json();
+    if(d.success){toast('ok','Адрес сохранён: '+addr);document.getElementById('manualAddrSection').style.display='none';await refreshTunnelStatus();}
+  }catch{toast('err','Ошибка');}
+}
+async function openManualClaim() {
+  const url=document.getElementById('claimUrlInput').value.trim();
+  if(!url){toast('err','Вставь claim URL из логов туннеля');return;}
+  window.open(url,'_blank');
+  try{await fetch(API+'/playit/open-claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});}catch{}
+}
+function copyTunnelAddr() {
+  const addr=document.getElementById('tunnelAddrBadge').textContent;
+  if(addr&&addr!=='—')copyText(addr);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// i18n — Internationalisation
+// ═══════════════════════════════════════════════════════════════════════════════
+const TRANSLATIONS = {
+  ru: {
+    // Nav
+    nav_servers: 'Сервера', nav_create: 'Новый сервер', nav_logs: 'Логи',
+    nav_delete: 'Удаление', nav_tunnel: 'Туннель', nav_settings: 'Настройки',
+    // Breadcrumbs / page titles
+    page_servers_title: 'Сервера', page_servers_sub: 'Управление запущенными инстансами',
+    page_create_title: 'Новый сервер', page_create_sub: 'Настройте параметры — JAR скачается автоматически',
+    page_logs_title: 'Логи', page_logs_sub: 'Выберите сервер для просмотра логов',
+    page_delete_title: 'Удаление серверов', page_delete_sub: 'Действие необратимо — папка с данными будет удалена',
+    page_tunnel_title: 'Playit.gg — Туннель', page_tunnel_sub: 'Бесплатный туннель — адрес сохраняется между перезапусками',
+    page_settings_title: 'Настройки',
+    // Settings
+    settings_language_title: 'Язык / Language',
+    settings_title: 'Раздел настроек', settings_sub: 'Здесь появятся настройки приложения',
+    // System sidebar
+    sys_system: 'Система', sys_java: 'Java', sys_ram: 'RAM', sys_local: 'Локальный',
+    // Form sections
+    form_basic: 'Основное', form_core: 'Ядро сервера', form_version: 'Версия и ресурсы',
+    form_world: 'Мир и сложность', form_modes: 'Режимы', form_rules: 'Правила мира',
+    form_whitelist: 'Белый список',
+    // Form labels
+    label_name: 'Название', label_motd: 'MOTD', label_port: 'Порт',
+    label_mc_version: 'Версия Minecraft', label_max_players: 'Макс. игроков',
+    label_ram: 'Оперативная память', label_seed: 'Сид мира',
+    label_whitelist_players: 'Никнеймы через запятую',
+    // Toggles
+    tog_offline: 'Пиратский', tog_pvp: 'PvP', tog_whitelist_label: 'Белый список',
+    tog_daynight: 'Смена дня и ночи', tog_weather: 'Смена погоды',
+    tog_keepinv: 'Сохранение инвентаря', tog_spawnprot: 'Защита спавна',
+    tog_spawnmonsters: 'Спавн мобов', tog_spawnanimals: 'Спавн животных',
+    tog_mobgriefing: 'Разрушение мобами', tog_nether: 'Нижний мир',
+    // Difficulty
+    diff_peaceful: 'Мирный', diff_easy: 'Лёгкий', diff_normal: 'Нормальный',
+    diff_hard: 'Сложный', diff_hardcore: 'Хардкор',
+    // Core names
+    core_vanilla: 'Vanilla', core_paper: 'Paper', core_purpur: 'Purpur',
+    core_folia: 'Folia', core_forge: 'Forge', core_neoforge: 'NeoForge',
+    core_fabric: 'Fabric', core_quilt: 'Quilt',
+    // Buttons
+    btn_create_server: 'Создать сервер', btn_refresh: 'Обновить', btn_send: 'Отправить',
+    btn_create_backup: 'Создать бекап',
+    // Modals
+    modal_players: 'Игроки', modal_backups: 'Резервные копии',
+    modal_diag_title: 'Диагностика подключения',
+    modal_edit_title: 'Изменить сервер',
+    // Misc
+    loading: 'Загрузка...', unit_gb: 'GB',
+    select_server: '— Выбрать сервер —',
+    logs_select_server: '// Выберите сервер',
+    // Tunnel
+    tunnel_how_title: 'Как это работает',
+    tunnel_claim_title: 'Требуется регистрация туннеля',
+    tunnel_not_installed: 'Playit не установлен',
+    tunnel_stopped: 'Туннель остановлен',
+    tunnel_connecting: 'Туннель подключается...',
+    tunnel_claim_needed: 'Требуется регистрация',
+    tunnel_running: 'Туннель активен',
+    tunnel_downloading: 'Скачиваем Playit...',
+    tunnel_install_btn: 'Установить Playit',
+    tunnel_start_btn: 'Запустить туннель',
+    tunnel_stop_btn: 'Остановить',
+    tunnel_logs_title: 'Логи туннеля',
+    tunnel_refresh_btn: 'Обновить',
+    // Server card
+    card_players: 'Игроки', card_backups: 'Бекапы', card_folder: 'Папка',
+    card_edit: 'Изменить', card_diag: 'Диагностика',
+    card_address: 'Адрес',
+    // Server statuses
+    status_running: 'Запущен', status_stopped: 'Остановлен',
+    status_starting: 'Запускается', status_stopping: 'Останавливается',
+    status_error: 'Ошибка', status_not_found: 'Не найден',
+    // Difficulty map
+    diff_map_peaceful: 'Мирный', diff_map_easy: 'Лёгкий',
+    diff_map_normal: 'Нормальный', diff_map_hard: 'Сложный',
+    // Empty states
+    empty_no_connection: 'Нет соединения', empty_no_connection_sub: 'Убедитесь что запущен npm start',
+    empty_no_servers: 'Серверов пока нет', empty_no_servers_sub: 'Создайте первый сервер — JAR скачается автоматически',
+    empty_create_btn: 'Создать сервер',
+    empty_no_delete: 'Нет серверов для удаления',
+    // Players
+    players_loading: 'Читаем данные игроков...',
+    players_none: 'Игроков не найдено.',
+    players_none_sub: 'Запустите сервер и войдите хотя бы раз.',
+    players_error: 'Ошибка загрузки данных игроков',
+    players_running_warn_title: 'Сервер запущен',
+    players_running_warn_body: 'Данные актуальны на момент последнего автосохранения. Нажми кнопку обновления на карточке игрока для свежих данных.',
+    players_health: 'Здоровье', players_hunger: 'Голод', players_xp: 'Опыт',
+    players_level: 'Ур.', players_online: 'Онлайн', players_offline: 'Оффлайн',
+    players_hotbar: 'Хотбар', players_inventory: 'Инвентарь',
+    players_score: 'очков', players_refresh_tip: 'Обновить данные',
+    players_updated: 'данные обновлены',
+    // Delete page
+    delete_confirm_title: 'Удалить сервер',
+    delete_confirm_body: 'Папка с данными будет удалена без возможности восстановления.',
+    delete_btn: 'Удалить', delete_loading: 'Ошибка загрузки',
+    // Backups
+    backup_no_backups: 'Резервных копий пока нет',
+    backup_desc: 'Бекап сохраняет текущее состояние мира',
+    backup_restore_confirm_title: 'Восстановить резервную копию?',
+    backup_restore_confirm_body: 'Сервер будет остановлен. После восстановления нажмите Play.',
+    backup_restore_btn: 'Восстановить',
+    backup_creating: 'Создание резервной копии...',
+    backup_created: 'Копия создана',
+    // Toasts
+    toast_copied: 'Скопировано: ',
+    toast_cmd_sent: 'Команда отправлена',
+    toast_folder_opened: 'Папка открыта',
+    toast_no_connection: 'Ошибка соединения',
+    toast_error: 'Ошибка',
+    toast_addr_saved: 'Адрес сохранён: ',
+    toast_claim_url_hint: 'Вставь claim URL из логов туннеля',
+    // Create server progress
+    progress_init: 'Инициализация...',
+    progress_creating: 'Создание...',
+    // Edit modal
+    edit_basic: 'Основное', edit_difficulty: 'Сложность', edit_modes: 'Режимы',
+    edit_rules: 'Правила мира', edit_whitelist: 'Белый список',
+    edit_label_name: 'Название', edit_label_motd: 'MOTD',
+    edit_label_maxplayers: 'Макс. игроков', edit_label_ram: 'RAM',
+    edit_running_warn_title: 'Сервер запущен',
+    edit_running_warn_body: 'Некоторые настройки (PvP, RAM, порт) вступят в силу только после перезапуска. Белый список и сложность применятся сразу.',
+    edit_cancel: 'Отмена', edit_save: 'Сохранить', edit_saving: 'Сохраняем...',
+    // Diag
+    diag_port_listen: 'Порт слушается',
+    diag_tcp: 'TCP доступен локально',
+    diag_firewall: 'Firewall',
+    diag_addresses: 'Адреса для подключения',
+    diag_lan: 'В одной сети (LAN)',
+    diag_internet: 'Через интернет',
+    diag_warn_title: 'Если друзья не могут подключиться через интернет:',
+    // Confirm
+    confirm_cancel: 'Отмена', confirm_ok: 'Подтвердить',
+    // Version hint
+    version_loading: 'Загрузка...',
+    version_checking: 'Проверяем версии...',
+    version_latest: 'Latest (авто — ',
+    version_fetching: 'Запрашиваем у Mojang список версий с серверным JAR...',
+    // Core hints
+    hint_vanilla: 'Серверный JAR доступен начиная с 1.2.5',
+    hint_paper: 'Поддерживает 1.8 и новее',
+    hint_purpur: 'Поддерживает 1.14 и новее',
+    hint_fabric: 'Поддерживает 1.14 и новее',
+    hint_folia: 'Только 1.20 и новее (мультипоточность)',
+    hint_neoforge: 'Только 1.20.2 и новее. Для старых версий — Forge',
+    hint_forge: 'Поддерживает большинство версий начиная с 1.1',
+    hint_quilt: 'Поддерживает 1.14 и новее',
+    hint_no_support: 'не поддерживает',
+    hint_min: 'Минимум',
+    // Nav extra
+    nav_label: 'Навигация',
+    // Buttons extra
+    btn_save: 'Сохранить', btn_open: 'Открыть', btn_wait: 'Подождите...',
+    btn_stop_title: 'Остановить', btn_start_title: 'Запустить',
+    // Tunnel extra
+    tunnel_checking: 'Проверяем...',
+    tunnel_default_sub: 'Playit.gg создаёт публичный адрес для вашего сервера',
+    tunnel_claim_body: 'Claim URL появится в логах ниже — скопируй и открой в браузере. Одноразовая процедура.',
+    tunnel_manual_addr_hint: 'Адрес из playit.gg (например: wobbly-purple.gl.joinmc.link)',
+    tunnel_manual_btn: 'Ввести адрес вручную',
+    tunnel_step1_title: '1. Скачай и запусти',
+    tunnel_step1_body: 'Foggyt скачивает Playit автоматически (~5 MB)',
+    tunnel_step2_title: '2. Зарегистрируй туннель',
+    tunnel_step2_body: 'Claim URL появится в логах ниже жёлтым цветом',
+    tunnel_step3_title: '3. Дай адрес друзьям',
+    tunnel_footer: 'Playit.gg — бесплатный сервис, не требует проброса портов. Адрес сохраняется в файле и не нужно вводить повторно.',
+    tunnel_fetching_info: 'Получаем информацию о релизе...',
+    tunnel_connecting_github: 'Подключаемся к GitHub...',
+    tunnel_logs_empty: '// Туннель не запущен',
+    tunnel_logs_no_data: '// Логов пока нет',
+    tunnel_logs_error: '// Ошибка получения логов',
+    tunnel_status_label: 'Статус',
+    // Card
+    card_stat_players: 'Игроки', card_stat_difficulty: 'Сложность', copy_hint: 'скопировать',
+    // Misc
+    default_server_name: 'Мой сервер', java_not_found: 'Не найдена',
+    cmd_placeholder: 'Введите команду и нажмите Enter...',
+    // Diag
+    diag_checking: 'Проверяем...', diag_error: 'Ошибка диагностики',
+    diag_not_determined: 'не определён',
+    diag_tip1: '1. Запусти Foggyt <b>от имени Администратора</b> (правило фаервола)',
+    diag_tip2: '2. На роутере сделай <b>проброс порта {port}</b> → твой локальный IP ({ip})',
+    diag_tip3: '3. Или используй <b>Туннель Playit.gg</b> — не требует настройки роутера',
+    // Addr
+    addr_title_playit: 'Playit.gg туннель — работает из любой точки мира',
+    addr_title_lan: 'LAN адрес — только для одной сети. Включи туннель Playit для доступа из интернета',
+    confirm_title: 'Подтвердите действие', error_http: '// Ошибка: HTTP ',
+    // Game modes
+    gm_survival: 'Выживание', gm_creative: 'Творчество',
+    gm_adventure: 'Приключение', gm_spectator: 'Наблюдение',
+  },
+
+  en: {
+    // Nav
+    nav_servers: 'Servers', nav_create: 'New Server', nav_logs: 'Logs',
+    nav_delete: 'Delete', nav_tunnel: 'Tunnel', nav_settings: 'Settings',
+    // Breadcrumbs / page titles
+    page_servers_title: 'Servers', page_servers_sub: 'Manage running instances',
+    page_create_title: 'New Server', page_create_sub: 'Configure settings — JAR will be downloaded automatically',
+    page_logs_title: 'Logs', page_logs_sub: 'Select a server to view logs',
+    page_delete_title: 'Delete Servers', page_delete_sub: 'This action is irreversible — the data folder will be deleted',
+    page_tunnel_title: 'Playit.gg — Tunnel', page_tunnel_sub: 'Free tunnel — address is saved between restarts',
+    page_settings_title: 'Settings',
+    // Settings
+    settings_language_title: 'Language / Язык',
+    settings_title: 'Settings section', settings_sub: 'App settings will appear here',
+    // System sidebar
+    sys_system: 'System', sys_java: 'Java', sys_ram: 'RAM', sys_local: 'Local',
+    // Form sections
+    form_basic: 'Basic', form_core: 'Server Core', form_version: 'Version & Resources',
+    form_world: 'World & Difficulty', form_modes: 'Modes', form_rules: 'World Rules',
+    form_whitelist: 'Whitelist',
+    // Form labels
+    label_name: 'Name', label_motd: 'MOTD', label_port: 'Port',
+    label_mc_version: 'Minecraft Version', label_max_players: 'Max Players',
+    label_ram: 'RAM', label_seed: 'World Seed',
+    label_whitelist_players: 'Usernames separated by comma',
+    // Toggles
+    tog_offline: 'Offline Mode', tog_pvp: 'PvP', tog_whitelist_label: 'Whitelist',
+    tog_daynight: 'Day/Night Cycle', tog_weather: 'Weather Cycle',
+    tog_keepinv: 'Keep Inventory', tog_spawnprot: 'Spawn Protection',
+    tog_spawnmonsters: 'Mob Spawning', tog_spawnanimals: 'Animal Spawning',
+    tog_mobgriefing: 'Mob Griefing', tog_nether: 'Nether World',
+    // Difficulty
+    diff_peaceful: 'Peaceful', diff_easy: 'Easy', diff_normal: 'Normal',
+    diff_hard: 'Hard', diff_hardcore: 'Hardcore',
+    // Core names
+    core_vanilla: 'Vanilla', core_paper: 'Paper', core_purpur: 'Purpur',
+    core_folia: 'Folia', core_forge: 'Forge', core_neoforge: 'NeoForge',
+    core_fabric: 'Fabric', core_quilt: 'Quilt',
+    // Buttons
+    btn_create_server: 'Create Server', btn_refresh: 'Refresh', btn_send: 'Send',
+    btn_create_backup: 'Create Backup',
+    // Modals
+    modal_players: 'Players', modal_backups: 'Backups',
+    modal_diag_title: 'Connection Diagnostics',
+    modal_edit_title: 'Edit Server',
+    // Misc
+    loading: 'Loading...', unit_gb: 'GB',
+    select_server: '— Select Server —',
+    logs_select_server: '// Select a server',
+    // Tunnel
+    tunnel_how_title: 'How it works',
+    tunnel_claim_title: 'Tunnel registration required',
+    tunnel_not_installed: 'Playit not installed',
+    tunnel_stopped: 'Tunnel stopped',
+    tunnel_connecting: 'Tunnel connecting...',
+    tunnel_claim_needed: 'Registration required',
+    tunnel_running: 'Tunnel active',
+    tunnel_downloading: 'Downloading Playit...',
+    tunnel_install_btn: 'Install Playit',
+    tunnel_start_btn: 'Start Tunnel',
+    tunnel_stop_btn: 'Stop',
+    tunnel_logs_title: 'Tunnel Logs',
+    tunnel_refresh_btn: 'Refresh',
+    // Server card
+    card_players: 'Players', card_backups: 'Backups', card_folder: 'Folder',
+    card_edit: 'Edit', card_diag: 'Diagnostics',
+    card_address: 'Address',
+    // Server statuses
+    status_running: 'Running', status_stopped: 'Stopped',
+    status_starting: 'Starting', status_stopping: 'Stopping',
+    status_error: 'Error', status_not_found: 'Not Found',
+    // Difficulty map
+    diff_map_peaceful: 'Peaceful', diff_map_easy: 'Easy',
+    diff_map_normal: 'Normal', diff_map_hard: 'Hard',
+    // Empty states
+    empty_no_connection: 'No connection', empty_no_connection_sub: 'Make sure npm start is running',
+    empty_no_servers: 'No servers yet', empty_no_servers_sub: 'Create your first server — JAR will be downloaded automatically',
+    empty_create_btn: 'Create Server',
+    empty_no_delete: 'No servers to delete',
+    // Players
+    players_loading: 'Reading player data...',
+    players_none: 'No players found.',
+    players_none_sub: 'Start the server and join at least once.',
+    players_error: 'Error loading player data',
+    players_running_warn_title: 'Server is running',
+    players_running_warn_body: 'Data is current as of the last auto-save. Click the refresh button on a player card for the latest data.',
+    players_health: 'Health', players_hunger: 'Hunger', players_xp: 'XP',
+    players_level: 'Lvl', players_online: 'Online', players_offline: 'Offline',
+    players_hotbar: 'Hotbar', players_inventory: 'Inventory',
+    players_score: 'points', players_refresh_tip: 'Refresh data',
+    players_updated: 'data updated',
+    // Delete page
+    delete_confirm_title: 'Delete Server',
+    delete_confirm_body: 'The data folder will be permanently deleted and cannot be recovered.',
+    delete_btn: 'Delete', delete_loading: 'Loading error',
+    // Backups
+    backup_no_backups: 'No backups yet',
+    backup_desc: 'A backup saves the current state of the world',
+    backup_restore_confirm_title: 'Restore from backup?',
+    backup_restore_confirm_body: 'The server will be stopped. Press Play after restoring.',
+    backup_restore_btn: 'Restore',
+    backup_creating: 'Creating backup...',
+    backup_created: 'Backup created',
+    // Toasts
+    toast_copied: 'Copied: ',
+    toast_cmd_sent: 'Command sent',
+    toast_folder_opened: 'Folder opened',
+    toast_no_connection: 'Connection error',
+    toast_error: 'Error',
+    toast_addr_saved: 'Address saved: ',
+    toast_claim_url_hint: 'Paste the claim URL from tunnel logs',
+    // Create server progress
+    progress_init: 'Initializing...',
+    progress_creating: 'Creating...',
+    // Edit modal
+    edit_basic: 'Basic', edit_difficulty: 'Difficulty', edit_modes: 'Modes',
+    edit_rules: 'World Rules', edit_whitelist: 'Whitelist',
+    edit_label_name: 'Name', edit_label_motd: 'MOTD',
+    edit_label_maxplayers: 'Max Players', edit_label_ram: 'RAM',
+    edit_running_warn_title: 'Server is running',
+    edit_running_warn_body: 'Some settings (PvP, RAM, port) will apply after restart. Whitelist and difficulty apply immediately.',
+    edit_cancel: 'Cancel', edit_save: 'Save', edit_saving: 'Saving...',
+    // Diag
+    diag_port_listen: 'Port listening',
+    diag_tcp: 'TCP reachable locally',
+    diag_firewall: 'Firewall',
+    diag_addresses: 'Connection addresses',
+    diag_lan: 'Local network (LAN)',
+    diag_internet: 'Via internet',
+    diag_warn_title: 'If friends cannot connect via the internet:',
+    // Confirm
+    confirm_cancel: 'Cancel', confirm_ok: 'Confirm',
+    // Version hint
+    version_loading: 'Loading...',
+    version_checking: 'Checking versions...',
+    version_latest: 'Latest (auto — ',
+    version_fetching: 'Fetching available server versions from Mojang...',
+    // Core hints
+    hint_vanilla: 'Server JAR available from 1.2.5',
+    hint_paper: 'Supports 1.8 and newer',
+    hint_purpur: 'Supports 1.14 and newer',
+    hint_fabric: 'Supports 1.14 and newer',
+    hint_folia: '1.20 and newer only (multithreading)',
+    hint_neoforge: '1.20.2 and newer only. Use Forge for older versions',
+    hint_forge: 'Supports most versions from 1.1',
+    hint_quilt: 'Supports 1.14 and newer',
+    hint_no_support: 'does not support',
+    hint_min: 'Minimum',
+    // Nav extra
+    nav_label: 'Navigation',
+    // Buttons extra
+    btn_save: 'Save', btn_open: 'Open', btn_wait: 'Please wait...',
+    btn_stop_title: 'Stop', btn_start_title: 'Start',
+    // Tunnel extra
+    tunnel_checking: 'Checking...',
+    tunnel_default_sub: 'Playit.gg creates a public address for your server',
+    tunnel_claim_body: 'The claim URL will appear in the logs below — copy and open it in your browser. One-time setup.',
+    tunnel_manual_addr_hint: 'Address from playit.gg (e.g. wobbly-purple.gl.joinmc.link)',
+    tunnel_manual_btn: 'Enter address manually',
+    tunnel_step1_title: '1. Download and run',
+    tunnel_step1_body: 'Foggyt downloads Playit automatically (~5 MB)',
+    tunnel_step2_title: '2. Register tunnel',
+    tunnel_step2_body: 'The claim URL will appear highlighted in the logs below',
+    tunnel_step3_title: '3. Share address with friends',
+    tunnel_footer: 'Playit.gg is a free service, no port forwarding needed. Your address is saved between restarts.',
+    tunnel_fetching_info: 'Fetching release info...',
+    tunnel_connecting_github: 'Connecting to GitHub...',
+    tunnel_logs_empty: '// Tunnel not running',
+    tunnel_logs_no_data: '// No logs yet',
+    tunnel_logs_error: '// Error fetching logs',
+    tunnel_status_label: 'Status',
+    // Card
+    card_stat_players: 'Players', card_stat_difficulty: 'Difficulty', copy_hint: 'copy',
+    // Misc
+    default_server_name: 'My Server', java_not_found: 'Not found',
+    cmd_placeholder: 'Type a command and press Enter...',
+    // Diag
+    diag_checking: 'Checking...', diag_error: 'Diagnostics error',
+    diag_not_determined: 'not determined',
+    diag_tip1: '1. Run Foggyt <b>as Administrator</b> (firewall rule)',
+    diag_tip2: '2. Forward <b>port {port}</b> on your router → your local IP ({ip})',
+    diag_tip3: '3. Or use the <b>Playit.gg Tunnel</b> — no router setup needed',
+    // Addr
+    addr_title_playit: 'Playit.gg tunnel — works from anywhere in the world',
+    addr_title_lan: 'LAN address — local network only. Enable Playit tunnel for internet access',
+    confirm_title: 'Confirm Action', error_http: '// Error: HTTP ',
+    // Game modes
+    gm_survival: 'Survival', gm_creative: 'Creative',
+    gm_adventure: 'Adventure', gm_spectator: 'Spectator',
+  },
+};
+
+let CURRENT_LANG = localStorage.getItem('foggyt_lang') || 'ru';
+
+function t(key, fallback) {
+  return (TRANSLATIONS[CURRENT_LANG] && TRANSLATIONS[CURRENT_LANG][key]) ||
+         (TRANSLATIONS['ru'] && TRANSLATIONS['ru'][key]) ||
+         fallback || key;
+}
+
+function applyTranslations() {
+  // Update input placeholders
+  const cmdEl = document.getElementById('cmdInputEl');
+  if (cmdEl) cmdEl.placeholder = t('cmd_placeholder');
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    const val = t(key);
+    if (val) el.textContent = val;
+  });
+  // Update confirm buttons
+  const cancelBtn = document.getElementById('confirmCancel');
+  const okBtn     = document.getElementById('confirmOk');
+  if (cancelBtn) cancelBtn.textContent = t('confirm_cancel');
+
+  // Update lang buttons active state
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  const activeLang = document.getElementById('lang-' + CURRENT_LANG);
+  if (activeLang) activeLang.classList.add('active');
+
+  // Update version select placeholder if still loading
+  const sel = document.getElementById('cfg_version');
+  if (sel && sel.options.length === 1 && sel.options[0].value === 'LATEST') {
+    sel.options[0].text = t('version_checking');
+  }
+}
+
+function setLang(lang) {
+  CURRENT_LANG = lang;
+  localStorage.setItem('foggyt_lang', lang);
+  applyTranslations();
+  // Re-render dynamic content
+  loadServers();
+  const activePage = document.querySelector('.page.active');
+  if (activePage && activePage.id === 'page-tunnel') refreshTunnelStatus();
+}
+
+
+applyTranslations();
+loadSystem();
+loadServers();
+loadVersions();
+setInterval(loadServers,10000);
+setInterval(loadSystem,20000);
+</script>
+</body>
+</html>
